@@ -1,0 +1,21 @@
+[
+  {"key":"drama","labels":{"en":"Drama","fr":"Drame","ru":"Драма"},"aliases":[]},
+  {"key":"comedy","labels":{"en":"Comedy","fr":"Comédie","ru":"Комедия"},"aliases":[]},
+  {"key":"romance","labels":{"en":"Romance","fr":"Romance","ru":"Мелодрама"},"aliases":["романтическое кино"]},
+  {"key":"science-fiction","labels":{"en":"Science Fiction","fr":"Science-Fiction","ru":"Фантастика"},"aliases":["sci-fi","science fiction","научная фантастика"]},
+  {"key":"fantasy","labels":{"en":"Fantasy","fr":"Fantastique","ru":"Фэнтези"},"aliases":[]},
+  {"key":"thriller","labels":{"en":"Thriller","fr":"Thriller","ru":"Триллер"},"aliases":[]},
+  {"key":"mystery","labels":{"en":"Mystery","fr":"Mystère","ru":"Детектив"},"aliases":["mystere"]},
+  {"key":"crime","labels":{"en":"Crime","fr":"Crime","ru":"Криминал"},"aliases":["криминальное кино"]},
+  {"key":"action","labels":{"en":"Action","fr":"Action","ru":"Боевик"},"aliases":[]},
+  {"key":"adventure","labels":{"en":"Adventure","fr":"Aventure","ru":"Приключения"},"aliases":[]},
+  {"key":"history","labels":{"en":"History","fr":"Histoire","ru":"Историческое кино"},"aliases":["история","исторический"]},
+  {"key":"war","labels":{"en":"War","fr":"Guerre","ru":"Военное кино"},"aliases":["военный"]},
+  {"key":"horror","labels":{"en":"Horror","fr":"Horreur","ru":"Ужасы"},"aliases":[]},
+  {"key":"documentary","labels":{"en":"Documentary","fr":"Documentaire","ru":"Документальное кино"},"aliases":["документальный","документальный фильм"]},
+  {"key":"animation","labels":{"en":"Animation","fr":"Animation","ru":"Анимация"},"aliases":["мультфильм","мультфильмы"]},
+  {"key":"family","labels":{"en":"Family","fr":"Familial","ru":"Семейное кино"},"aliases":["семейный"]},
+  {"key":"music","labels":{"en":"Music","fr":"Musique","ru":"Музыкальное кино"},"aliases":["музыка","мюзикл","мюзиклы"]},
+  {"key":"western","labels":{"en":"Western","fr":"Western","ru":"Вестерн"},"aliases":[]},
+  {"key":"art-house","labels":{"en":"Art house","fr":"Art et essai","ru":"Артхаус"},"aliases":["arthouse","арт-хаус"]}
+]
