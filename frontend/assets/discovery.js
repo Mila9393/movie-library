@@ -1,3 +1,5 @@
+import { createMovieCard } from "./movie-card.js";
+
 export const discoveryWords = {
   en: {
     discover:"What to watch", anchorFilms:"Choose up to ten films saved from TMDB", criteria:"Consider",
@@ -75,8 +77,9 @@ function matchesLibraryFilm(film, entry) {
     .some(name => normalizeTitle(name) === title);
 }
 
-export function initDiscovery({ api, t, language, titleOf, poster, requestError, openFilm }) {
+export function initDiscovery({ api, t, language, titleOf, poster, requestError, openFilm, onSaved }) {
   const section = node("discovery");
+  const panel = node("recommendation-panel");
   const form = node("discovery-form");
   const submit = form.querySelector("[type=submit]");
   const anchorQuery = node("anchor-query");
@@ -144,10 +147,7 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
 
   function renderPicks() {
     node("discovery-results").replaceChildren(...picks.map(({film, reasons}) => {
-      const card = document.createElement("article");
-      card.className = "film suggestion";
-      const title = document.createElement("strong");
-      title.textContent = [film.title, film.year].filter(Boolean).join(" · ");
+      const card = createMovieCard(film, poster);
       const explanation = document.createElement("ul");
       for (const reason of reasons) {
         const key = reasonKeys[reason.key];
@@ -172,8 +172,9 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
         const signal = account.signal;
         buttons.forEach(choice => { choice.disabled = true; });
         try {
-          await api(path, { method: "PUT", signal });
+          const savedEntry = await api(path, { method: "PUT", signal });
           if (signal.aborted) return;
+          if (label === "alreadyWatched") onSaved(savedEntry);
           picks = picks.filter(pick => pick.film.id !== film.id);
           status.textContent = picks.length ? t(success) : t(success) + " " + t("noResults");
           renderPicks();
@@ -184,7 +185,7 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
       }));
       choices.append(...buttons);
       feedback.append(summary, choices);
-      card.append(poster({ movie: film, impressions: {} }), title, explanation, show, feedback);
+      card.append(explanation, show, feedback);
       return card;
     }));
   }
@@ -314,6 +315,11 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
   });
   castPanel.addEventListener("toggle", () => { if (castPanel.open && !castPanel.hidden) loadCast(); });
   favoritePanel.addEventListener("toggle", () => { if (favoritePanel.open && !section.hidden) loadFavorites(); });
+  panel.addEventListener("toggle", () => {
+    if (!panel.open || section.hidden) return;
+    loadAnchors();
+    if (favoritePanel.open) loadFavorites();
+  });
 
   function showCast(entry) {
     castRequest?.abort();
@@ -338,8 +344,10 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
   return {
     show() {
       section.hidden = false;
-      loadAnchors();
-      if (favoritePanel.open) loadFavorites();
+      if (panel.open) {
+        loadAnchors();
+        if (favoritePanel.open) loadFavorites();
+      }
     },
     close() {
       section.hidden = true;
@@ -354,6 +362,7 @@ export function initDiscovery({ api, t, language, titleOf, poster, requestError,
       clearTimeout(anchorTimer);
       submit.disabled = false;
       form.reset();
+      panel.open = false;
       favoritePanel.open = false;
       chosen.clear();
       options = [];

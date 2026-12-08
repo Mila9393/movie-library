@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a href="/" class="brand" data-i18n="brand">Movie Library</a>
+      <span class="brand" data-i18n="brand">Movie Library</span>
       <nav id="section-nav" hidden>
         <button type="button" id="show-library" class="quiet" data-i18n="myFilms">My films</button>
         <button type="button" id="show-discovery" class="quiet" data-i18n="discover">What to watch</button>
@@ -46,7 +46,7 @@
     <section id="library" hidden>
       <div class="page-head">
         <h1 data-i18n="myFilms">My films</h1>
-        <button class="primary" id="add-film" data-i18n="add">+ Add film</button>
+        <button class="primary" id="add-film" data-i18n="manual">+ Add manually</button>
       </div>
       <label class="search">
         <span data-i18n="collectionSearchLabel">Search my personal collection</span>
@@ -73,47 +73,70 @@
       <div id="films" class="films"></div>
       <button id="more" class="more" hidden data-i18n="more">Show more</button>
     </section>
-      <section id="discovery" hidden>
+    <section id="discovery" hidden>
       <h1 data-i18n="discover">What to watch</h1>
-      <form id="discovery-form">
-        <fieldset>
-          <legend data-i18n="anchorFilms">Choose up to ten films saved from TMDB</legend>
-          <label><span data-i18n="searchLabel">Search my films</span><input id="anchor-query" type="search" maxlength="160"></label>
-          <div id="anchor-chosen"></div>
-          <p class="status" id="anchor-status" role="status"></p>
-          <div id="anchor-results"></div>
-        </fieldset>
-        <fieldset class="flags">
-          <legend data-i18n="criteria">Consider</legend>
-          <label><input name="genres" type="checkbox" checked><span data-i18n="genres">Genres</span></label>
-          <label><input name="themes" type="checkbox" checked><span data-i18n="themes">Themes</span></label>
-          <label><input name="directors" type="checkbox"><span data-i18n="sameDirector">Same director</span></label>
-          <label><input name="cast" type="checkbox"><span data-i18n="cast">Cast</span></label>
-          <label><input name="favoriteActors" type="checkbox"><span data-i18n="favoriteActors">Favorite actors</span></label>
-          <label><input name="likedPerformances" type="checkbox"><span data-i18n="performances">Liked performances</span></label>
-        </fieldset>
-        <fieldset>
-          <legend data-i18n="mood">Mood</legend>
-          <div class="flags">
-            <label><input name="gothic" type="checkbox"><span data-i18n="gothic">Prefer gothic films</span></label>
-            <label><input name="limitDark" type="checkbox"><span data-i18n="limitDark">Skip films with very dark tags</span></label>
+      <section id="catalog" aria-labelledby="catalog-label">
+        <h2 id="catalog-label" data-i18n="catalog">Search TMDB</h2>
+        <form class="catalog-form" id="catalog-form">
+          <label><span data-i18n="searchBy">Search by</span>
+            <select id="catalog-kind">
+              <option value="title" data-i18n="filmTitleOption">Film title</option>
+              <option value="director" data-i18n="directorOption">Director</option>
+              <option value="actor" data-i18n="actor">Actor</option>
+            </select>
+          </label>
+          <label><span id="catalog-query-label" data-i18n="filmTitleQuery">Enter the film title</span><input name="query" type="search" maxlength="120" required></label>
+          <label id="catalog-year-label"><span data-i18n="year">Year</span><input name="year" type="number" min="1870" max="2200"></label>
+          <button class="primary" type="submit" data-i18n="find">Find</button>
+        </form>
+      </section>
+      <details id="recommendation-panel">
+        <summary data-i18n="collectionSuggestions">Get suggestions from my collection</summary>
+        <form id="discovery-form">
+          <fieldset>
+            <legend data-i18n="anchorFilms">Choose up to ten films saved from TMDB</legend>
+            <label><span data-i18n="searchLabel">Search my films</span><input id="anchor-query" type="search" maxlength="160"></label>
+            <div id="anchor-chosen"></div>
+            <p class="status" id="anchor-status" role="status"></p>
+            <div id="anchor-results"></div>
+          </fieldset>
+          <fieldset class="flags">
+            <legend data-i18n="criteria">Consider</legend>
+            <label><input name="genres" type="checkbox" checked><span data-i18n="genres">Genres</span></label>
+            <label><input name="themes" type="checkbox" checked><span data-i18n="themes">Themes</span></label>
+            <label><input name="directors" type="checkbox"><span data-i18n="sameDirector">Same director</span></label>
+            <label><input name="cast" type="checkbox"><span data-i18n="cast">Cast</span></label>
+            <label><input name="favoriteActors" type="checkbox"><span data-i18n="favoriteActors">Favorite actors</span></label>
+            <label><input name="likedPerformances" type="checkbox"><span data-i18n="performances">Liked performances</span></label>
+          </fieldset>
+          <fieldset>
+            <legend data-i18n="mood">Mood</legend>
+            <div class="flags">
+              <label><input name="gothic" type="checkbox"><span data-i18n="gothic">Prefer gothic films</span></label>
+              <label><input name="limitDark" type="checkbox"><span data-i18n="limitDark">Skip films with very dark tags</span></label>
+            </div>
+            <p data-i18n="moodHelp">Tone is inferred from catalog tags. Films with incomplete tags can still appear.</p>
+          </fieldset>
+          <div class="form-grid">
+            <label><span data-i18n="fromYear">From year</span><input name="fromYear" type="number" min="1870" max="2200"></label>
+            <label><span data-i18n="toYear">To year</span><input name="toYear" type="number" min="1870" max="2200"></label>
+            <label><span data-i18n="maxMinutes">Maximum minutes</span><input name="maxMinutes" type="number" min="1" max="600"></label>
+            <label><span data-i18n="resultCount">Number of suggestions</span><input name="resultCount" type="number" min="1" max="10" value="10" required></label>
+            <label><span data-i18n="want">Themes to favor (TMDB tags)</span><input name="want" maxlength="300"></label>
+            <label><span data-i18n="avoid">Themes to avoid (TMDB tags)</span><input name="avoid" maxlength="300"></label>
           </div>
-          <p data-i18n="moodHelp">Tone is inferred from catalog tags. Films with incomplete tags can still appear.</p>
-        </fieldset>
-        <div class="form-grid">
-          <label><span data-i18n="fromYear">From year</span><input name="fromYear" type="number" min="1870" max="2200"></label>
-          <label><span data-i18n="toYear">To year</span><input name="toYear" type="number" min="1870" max="2200"></label>
-          <label><span data-i18n="maxMinutes">Maximum minutes</span><input name="maxMinutes" type="number" min="1" max="600"></label>
-          <label><span data-i18n="resultCount">Number of suggestions</span><input name="resultCount" type="number" min="1" max="10" value="10" required></label>
-          <label><span data-i18n="want">Themes to favor (TMDB tags)</span><input name="want" maxlength="300"></label>
-          <label><span data-i18n="avoid">Themes to avoid (TMDB tags)</span><input name="avoid" maxlength="300"></label>
-        </div>
-        <button class="primary" data-i18n="suggest" type="submit">Suggest films</button>
-      </form>
-      <details id="favorite-people"><summary data-i18n="favoriteActors">Favorite actors</summary><div id="favorite-results"></div></details>
-      <p class="status" id="favorites-status" role="status"></p>
-      <p class="status" id="discovery-status" role="status"></p>
-      <div id="discovery-results" class="films"></div>
+          <button class="primary" data-i18n="suggest" type="submit">Suggest films</button>
+        </form>
+        <details id="favorite-people"><summary data-i18n="favoriteActors">Favorite actors</summary><div id="favorite-results"></div></details>
+        <p class="status" id="favorites-status" role="status"></p>
+        <p class="status" id="discovery-status" role="status"></p>
+        <div id="discovery-results" class="films"></div>
+      </details>
+      <div id="catalog-output">
+        <p class="status" id="catalog-status" role="status"></p>
+        <div id="catalog-people"></div>
+        <div id="catalog-results" class="films"></div>
+      </div>
     </section>
   </main>
   <footer class="attribution">
@@ -130,18 +153,6 @@
 
   <dialog id="film-dialog" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2><button class="quiet" type="button" id="close-dialog" aria-label="Close">×</button></div>
-    <section id="catalog" hidden aria-labelledby="catalog-label">
-      <h3 id="catalog-label" data-i18n="catalog">Search TMDB</h3>
-      <form class="catalog-form" id="catalog-form">
-        <label><span data-i18n="searchBy">Search by</span><select id="catalog-kind"><option value="title" data-i18n="title">Title</option><option value="actor" data-i18n="actor">Actor</option></select></label>
-        <label><span data-i18n="findFilm">Enter a title or a name</span><input name="query" type="search" maxlength="120" required></label>
-        <label id="catalog-year-label"><span data-i18n="year">Year</span><input name="year" type="number" min="1870" max="2200"></label>
-        <button type="submit" data-i18n="find">Find</button>
-      </form>
-      <p class="status" id="catalog-status" role="status"></p>
-      <div id="catalog-results"></div>
-      <button id="manual-film" type="button" class="quiet" data-i18n="manual">Enter manually</button>
-    </section>
     <form id="film-form">
       <div id="movie-details" class="movie-details" hidden></div>
       <div id="manual-fields" class="form-grid">

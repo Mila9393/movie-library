@@ -1,3 +1,4 @@
+import { catalogWords, initCatalog } from "./assets/catalog.js";
 import { discoveryWords, initDiscovery } from "./assets/discovery.js";
 import { genreLabel, genreOptions, genreValue } from "./assets/genres.js";
 
@@ -7,7 +8,7 @@ const words = {
     allGenres:"All genres",
     compactPosters:"Compact posters",
     contactAuthor:"Contact the author", contactSubject:"Movie Library — feedback",
-    password:"Password", myFilms:"My films", collectionSearchLabel:"Search my personal collection", add:"+ Add film",
+    password:"Password", myFilms:"My films", collectionSearchLabel:"Search my personal collection",
     searchLabel:"Search my films", searchHint:"Title or director", all:"All", watched:"Watched", favorite:"Favorites",
     watchlist:"Watchlist", mainGenre:"Main genre", year:"Year", minRating:"Minimum rating", any:"Any", sort:"Sort",
     recent:"Recently added", alphabetical:"Title A–Z", more:"Show more", title:"Title", titleEn:"English title",
@@ -27,7 +28,7 @@ const words = {
     allGenres:"Tous les genres",
     compactPosters:"Affiches compactes",
     contactAuthor:"Contacter l’autrice", contactSubject:"Ma cinémathèque — retour",
-    password:"Mot de passe", myFilms:"Mes films", collectionSearchLabel:"Rechercher dans ma collection personnelle", add:"+ Ajouter un film",
+    password:"Mot de passe", myFilms:"Mes films", collectionSearchLabel:"Rechercher dans ma collection personnelle",
     searchLabel:"Chercher dans mes films", searchHint:"Titre ou réalisation", all:"Tous", watched:"Vus", favorite:"Favoris",
     watchlist:"À voir", mainGenre:"Genre principal", year:"Année", minRating:"Note minimale", any:"Toutes", sort:"Trier",
     recent:"Ajout récent", alphabetical:"Titre A–Z", more:"Afficher plus", title:"Titre", titleEn:"Titre anglais",
@@ -47,7 +48,7 @@ const words = {
     allGenres:"Все жанры",
     compactPosters:"Компактные постеры",
     contactAuthor:"Связаться с автором", contactSubject:"Фильмотека — обратная связь",
-    password:"Пароль", myFilms:"Мои фильмы", collectionSearchLabel:"Поиск в моей личной коллекции", add:"+ Добавить фильм",
+    password:"Пароль", myFilms:"Мои фильмы", collectionSearchLabel:"Поиск в моей личной коллекции",
     searchLabel:"Поиск в моей фильмотеке", searchHint:"Название или режиссёр", all:"Все", watched:"Просмотрено", favorite:"Избранное",
     watchlist:"Хочу посмотреть", mainGenre:"Основной жанр", year:"Год", minRating:"Минимальная оценка", any:"Любая", sort:"Сортировка",
     recent:"Недавно добавленные", alphabetical:"По названию", more:"Показать ещё", title:"Название", titleEn:"Английское название",
@@ -64,41 +65,6 @@ const words = {
   }
 };
 
-const catalogWords = {
-  "en": {
-    "catalog": "Search TMDB",
-    "searchBy": "Search by",
-    "actor": "Actor",
-    "findFilm": "Enter a title or a name",
-    "find": "Find",
-    "manual": "Enter manually",
-    "catalogUnavailable": "TMDB is unavailable. You can enter the film manually.",
-    "catalogDuplicate": "This film is already in your library.",
-    "tmdbCredit": "This product uses the TMDB API but is not endorsed or certified by TMDB."
-  },
-  "fr": {
-    "catalog": "Rechercher dans TMDB",
-    "searchBy": "Rechercher par",
-    "actor": "Acteur",
-    "findFilm": "Saisissez un titre ou un nom",
-    "find": "Rechercher",
-    "manual": "Saisir manuellement",
-    "catalogUnavailable": "TMDB est indisponible. Vous pouvez saisir le film manuellement.",
-    "catalogDuplicate": "Ce film est déjà dans votre collection.",
-    "tmdbCredit": "Ce produit utilise l’API de TMDB. TMDB ne soutient ni ne certifie ce produit."
-  },
-  "ru": {
-    "catalog": "Поиск в TMDB",
-    "searchBy": "Поиск по",
-    "actor": "Актёр",
-    "findFilm": "Введи название или имя",
-    "find": "Найти",
-    "manual": "Добавить вручную",
-    "catalogUnavailable": "TMDB недоступен. Фильм можно добавить вручную.",
-    "catalogDuplicate": "Этот фильм уже в твоей фильмотеке.",
-    "tmdbCredit": "Приложение использует API TMDB. TMDB не одобряет и не сертифицирует это приложение."
-  }
-};
 for (const code of Object.keys(words)) Object.assign(words[code], catalogWords[code], discoveryWords[code]);
 
 const $ = id => document.getElementById(id);
@@ -122,7 +88,7 @@ let registerMode = false;
 let currentTab = "all";
 let editing = null;
 let catalogSelection = null;
-let catalogRequest = null;
+let filmDetailsRequest;
 let entries = [];
 let lastPage = 0;
 let reading = null;
@@ -134,11 +100,20 @@ const t = key => words[language][key];
 const number = value => new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value);
 const discovery = initDiscovery({
   api, t, language: () => language, titleOf, poster, requestError,
-  openFilm: film => {
-    openEditor(null);
-    selectCatalogFilm(film, true);
-  }
+  openFilm: film => openCatalogFilm(film, true, $("discovery-status")),
+  onSaved: updateLibraryEntry
 });
+const catalog = initCatalog({
+  api, t, language: () => language, poster, requestError,
+  openFilm: (film, status) => openCatalogFilm(film, false, status),
+  onSaved: updateLibraryEntry
+});
+
+function updateLibraryEntry(entry) {
+  if (!entry) return;
+  discovery.updateLibraryEntry(entry);
+  catalog.updateLibraryEntry(entry);
+}
 
 function applyLanguage() {
   document.documentElement.lang = language;
@@ -164,6 +139,7 @@ function applyLanguage() {
   }
   if (profile) renderEntries();
   discovery.render();
+  catalog.render();
 }
 
 function setAuthMode(register) {
@@ -200,6 +176,7 @@ function message(error, login = false) {
 function signOut(status = "") {
   reading?.abort();
   genreRequest?.abort();
+  filmDetailsRequest?.abort();
   if (filmDialog.open) filmDialog.close();
   token = "";
   profile = null;
@@ -208,6 +185,7 @@ function signOut(status = "") {
   $("genre-filter").value = "";
   renderGenreFilter();
   discovery.reset();
+  catalog.reset();
   $("films").replaceChildren();
   $("library").hidden = true;
   $("section-nav").hidden = true;
@@ -395,21 +373,17 @@ function renderMainGenre(selected = filmForm.elements.mainGenre.value) {
   select.value = choices.selected;
 }
 
-function openEditor(entry) {
+function openEditor(entry, catalogFilm = null, watchlist = false) {
+  filmDetailsRequest?.abort();
   editing = entry;
-  catalogSelection = null;
-  catalogRequest?.abort();
-  $("catalog").hidden = Boolean(entry);
-  $("catalog-form").reset();
-  $("catalog-year-label").hidden = false;
-  $("catalog-results").replaceChildren();
-  $("catalog-status").textContent = "";
-  filmForm.hidden = !entry;
+  catalogSelection = catalogFilm;
+  const hasMovieDetails = Boolean(entry || catalogFilm);
   filmForm.reset();
+  filmForm.elements.watchlist.checked = watchlist;
   filmForm.querySelector("details").open = false;
-  $("manual-fields").hidden = Boolean(entry);
-  for (const name of movieFields) filmForm.elements[name].disabled = Boolean(entry);
-  $("movie-details").hidden = !entry;
+  $("manual-fields").hidden = hasMovieDetails;
+  for (const name of movieFields) filmForm.elements[name].disabled = hasMovieDetails;
+  $("movie-details").hidden = !hasMovieDetails;
   $("remove-film").hidden = !entry;
   $("film-status").textContent = "";
   if (entry) {
@@ -422,11 +396,30 @@ function openEditor(entry) {
   filmDialog.showModal();
 }
 
-async function editFilm(id) {
+async function editFilm(id, status = $("library-status")) {
   try {
     openEditor(await api("/api/library/" + id));
   } catch (error) {
-    requestError(error, $("library-status"));
+    requestError(error, status);
+  }
+}
+
+async function openCatalogFilm(film, watchlist, status) {
+  if (film.libraryEntryId != null) return editFilm(film.libraryEntryId, status);
+
+  filmDetailsRequest?.abort();
+  const controller = new AbortController();
+  filmDetailsRequest = controller;
+  status.textContent = t("loading");
+  try {
+    const movie = await api("/api/catalog/films/" + film.id + "?lang=" + language, { signal: controller.signal });
+    if (controller.signal.aborted) return;
+    status.textContent = "";
+    openEditor(null, { id: film.id, movie, impressions: {} }, watchlist);
+  } catch (error) {
+    if (controller.signal.aborted) return;
+    if (error.status === 502 || error.status === 503) status.textContent = t("catalogUnavailable");
+    else requestError(error, status);
   }
 }
 
@@ -455,8 +448,12 @@ filmForm.addEventListener("submit", async event => {
       const movie = Object.fromEntries(movieFields.map(name => [name, name === "releaseYear" ? numeric(name) : text(name)]));
       savedEntry = await api("/api/library", { method: "POST", data: { movie, impressions } });
     }
-    discovery.updateLibraryEntry(savedEntry);
+    updateLibraryEntry(savedEntry);
     filmDialog.close();
+    if (newFilm && savedEntry && catalogSelection && $("library").hidden) {
+      if (!$("recommendation-panel").open) catalog.announceSaved();
+      return;
+    }
     if (newFilm && savedEntry) {
       clearTimeout(searchTimer);
       selectTab("all");
@@ -466,7 +463,7 @@ filmForm.addEventListener("submit", async event => {
       if (entries.some(entry => entry.id === savedEntry.id)) $("library-status").textContent = t("filmSaved");
       return;
     }
-    await Promise.all([loadLibrary(), loadMainGenres()]);
+    if (!$("library").hidden) await Promise.all([loadLibrary(), loadMainGenres()]);
   } catch (error) {
     if (error.status === 409) $("film-status").textContent = t("catalogDuplicate");
     else if (error.status === 502 || error.status === 503) $("film-status").textContent = t("catalogUnavailable");
@@ -478,10 +475,12 @@ filmForm.addEventListener("submit", async event => {
 
 $("remove-film").addEventListener("click", async () => {
   if (!editing || !confirm(t("removePrompt"))) return;
+  const entry = editing;
   try {
-    await api("/api/library/" + editing.id, { method: "DELETE" });
+    await api("/api/library/" + entry.id, { method: "DELETE" });
+    catalog.removeLibraryEntry(entry);
     filmDialog.close();
-    await Promise.all([loadLibrary(), loadMainGenres()]);
+    if (!$("library").hidden) await Promise.all([loadLibrary(), loadMainGenres()]);
   } catch (error) {
     requestError(error, $("film-status"));
   }
@@ -493,6 +492,7 @@ function selectTab(tab) {
 }
 
 function showLibrary() {
+  filmDetailsRequest?.abort();
   discovery.close();
   $("library").hidden = false;
   $("show-library").setAttribute("aria-current", "page");
@@ -535,89 +535,9 @@ $("login-mode").addEventListener("click", () => { $("auth-status").textContent =
 $("register-mode").addEventListener("click", () => { $("auth-status").textContent = ""; setAuthMode(true); });
 ["close-dialog", "cancel-film"].forEach(id => $(id).addEventListener("click", () => filmDialog.close()));
 
-function catalogQuery(path, render) {
-  catalogRequest?.abort();
-  const controller = new AbortController();
-  catalogRequest = controller;
-  $("catalog-results").replaceChildren();
-  $("catalog-status").textContent = t("loading");
-  return api(path, { signal: controller.signal }).then(result => {
-    $("catalog-status").textContent = "";
-    render(result);
-  }).catch(error => {
-    if (error.name === "AbortError") return;
-    if (error.status === 502 || error.status === 503) {
-      $("catalog-status").textContent = t("catalogUnavailable");
-    } else {
-      requestError(error, $("catalog-status"));
-    }
-  });
-}
-
-function resultButtons(items, label, onSelect) {
-  if (!items.length) $("catalog-status").textContent = t("noFilms");
-  for (const item of items) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label(item);
-    button.addEventListener("click", () => onSelect(item));
-    $("catalog-results").append(button);
-  }
-}
-
-function selectCatalogFilm(film, watchlist = false) {
-  catalogQuery("/api/catalog/films/" + film.id + "?lang=" + language, movie => {
-    catalogSelection = { id: film.id, movie, impressions: {} };
-    $("manual-fields").hidden = true;
-    for (const name of movieFields) filmForm.elements[name].disabled = true;
-    $("movie-details").hidden = false;
-    filmForm.hidden = false;
-    if (watchlist) filmForm.elements.watchlist.checked = true;
-    renderMainGenre("");
-    showFilmDetails();
-  });
-}
-
-function showCatalogFilms(films) {
-  resultButtons(films, film => [film.title, film.year].filter(Boolean).join(" · "), film => selectCatalogFilm(film));
-}
-
-$("catalog-form").addEventListener("submit", event => {
-  event.preventDefault();
-  const form = event.target.elements;
-  const query = form.query.value.trim();
-  if (!query) return;
-  const params = new URLSearchParams({ q: query, lang: language });
-  if ($("catalog-kind").value === "actor") {
-    catalogQuery("/api/catalog/people?" + params, people => {
-      resultButtons(people, person => person.name, person => {
-        catalogQuery("/api/catalog/people/" + person.id + "/films?lang=" + language, showCatalogFilms);
-      });
-    });
-  } else {
-    if (form.year.value) params.set("year", form.year.value);
-    catalogQuery("/api/catalog/films?" + params, showCatalogFilms);
-  }
-});
-$("catalog-kind").addEventListener("change", () => {
-  $("catalog-year-label").hidden = $("catalog-kind").value === "actor";
-});
-$("manual-film").addEventListener("click", () => {
-  catalogSelection = null;
-  catalogRequest?.abort();
-  $("catalog-status").textContent = "";
-  $("catalog-results").replaceChildren();
-  $("manual-fields").hidden = false;
-  for (const name of movieFields) filmForm.elements[name].disabled = false;
-  $("movie-details").hidden = true;
-  filmForm.hidden = false;
-  renderMainGenre();
-  showFilmDetails();
-  filmForm.elements.title.focus();
-});
 filmForm.elements.genres.addEventListener("change", () => renderMainGenre());
 filmDialog.addEventListener("close", () => {
-  catalogRequest?.abort();
+  filmDetailsRequest?.abort();
   discovery.showCast(null);
 });
 

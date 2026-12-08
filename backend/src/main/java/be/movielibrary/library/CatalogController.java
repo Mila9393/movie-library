@@ -6,7 +6,6 @@ import java.net.URI;
 import java.security.Principal;
 import java.util.List;
 import java.util.Map;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,10 +14,12 @@ import org.springframework.web.bind.annotation.*;
 class CatalogController {
     private final TmdbClient catalog;
     private final CatalogImportService imports;
+    private final CatalogSearchResults searchResults;
 
-    CatalogController(TmdbClient catalog, CatalogImportService imports) {
+    CatalogController(TmdbClient catalog, CatalogImportService imports, CatalogSearchResults searchResults) {
         this.catalog = catalog;
         this.imports = imports;
+        this.searchResults = searchResults;
     }
 
     @GetMapping("/status")
@@ -27,10 +28,10 @@ class CatalogController {
     }
 
     @GetMapping("/films")
-    List<FilmSummary> search(@RequestParam @NotBlank @Size(max = 160) String q,
-                                        @RequestParam(required = false) @Min(1870) @Max(2200) Integer year,
-                                        @RequestParam(defaultValue = "en") String lang) {
-        return catalog.search(q, year, lang);
+    List<CatalogSearchResults.Film> search(Principal user, @RequestParam @NotBlank @Size(max = 160) String q,
+                                           @RequestParam(required = false) @Min(1870) @Max(2200) Integer year,
+                                           @RequestParam(defaultValue = "en") String lang) {
+        return searchResults.forViewer(user.getName(), catalog.search(q, year, lang));
     }
 
     @GetMapping("/people")
@@ -40,9 +41,16 @@ class CatalogController {
     }
 
     @GetMapping("/people/{id}/films")
-    List<FilmSummary> actorFilms(@PathVariable @Positive int id,
-                                            @RequestParam(defaultValue = "en") String lang) {
-        return catalog.filmsWithActor(id, lang);
+    List<CatalogSearchResults.Film> actorFilms(Principal user, @PathVariable @Positive int id,
+                                               @RequestParam(defaultValue = "en") String lang) {
+        return searchResults.forViewer(user.getName(), catalog.filmsWithActor(id, lang));
+    }
+
+    @GetMapping("/people/{id}/directed-films")
+    List<CatalogSearchResults.Film> directorFilms(Principal user, @PathVariable @Positive int id,
+                                                  @RequestParam(defaultValue = "en") String lang) {
+        var films = catalog.directedFilms(id, lang).stream().map(RecommendationCatalog.Candidate::film).toList();
+        return searchResults.forViewer(user.getName(), films);
     }
 
     @GetMapping("/films/{id}")
@@ -58,10 +66,9 @@ class CatalogController {
     }
 
     @PutMapping("/films/{id}/watched")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void markWatched(Principal user, @PathVariable @Positive long id, @RequestParam(defaultValue = "en") String lang) {
-        if (!imports.markWatched(user.getName(), id)) {
-            imports.importWatched(user.getName(), id, catalog.metadataForImport(id, lang));
-        }
+    LibraryEntryView markWatched(Principal user, @PathVariable @Positive long id,
+                                 @RequestParam(defaultValue = "en") String lang) {
+        return imports.markWatched(user.getName(), id)
+            .orElseGet(() -> imports.importWatched(user.getName(), id, catalog.metadataForImport(id, lang)));
     }
 }

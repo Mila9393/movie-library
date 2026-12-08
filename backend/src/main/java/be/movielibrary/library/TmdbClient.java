@@ -4,6 +4,7 @@ import be.movielibrary.library.CatalogFilmImport.CastName;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -66,6 +67,21 @@ class TmdbClient implements RecommendationCatalog {
             .queryParam("with_cast", actorId).queryParam("include_adult", false).build()));
     }
 
+    @Override
+    public List<Candidate> directedFilms(int directorId, String language) {
+        var credits = get("/3/person/{id}/movie_credits", language, uri -> uri.build(directorId));
+        var films = new LinkedHashMap<Long, Candidate>();
+        for (JsonNode credit : credits.path("crew")) {
+            if ("Director".equals(credit.path("job").asString())) {
+                var film = candidate(credit);
+                if (film != null) {
+                    films.putIfAbsent(film.film().id(), film);
+                }
+            }
+        }
+        return List.copyOf(films.values());
+    }
+
     MovieInput details(long id, String language) {
         var movie = metadata(id, language).movie();
         return "ru".equals(movie.originalLanguage()) && !"ru".equals(language) && movie.descriptionRu() == null
@@ -114,9 +130,11 @@ class TmdbClient implements RecommendationCatalog {
         String overview = string(node, "overview");
         String genres = StreamSupport.stream(node.path("genres").spliterator(), false)
             .map(genre -> genre.path("name").asString()).filter(genre -> !genre.isBlank()).collect(Collectors.joining(", "));
-        String director = StreamSupport.stream(node.path("credits").path("crew").spliterator(), false)
+        var directors = StreamSupport.stream(node.path("credits").path("crew").spliterator(), false)
             .filter(person -> "Director".equals(person.path("job").asString()))
-            .map(person -> person.path("name").asString()).distinct().collect(Collectors.joining(", "));
+            .map(person -> new Director(person.path("id").asInt(), string(person, "name")))
+            .filter(person -> person.name() != null).distinct().toList();
+        String director = directors.stream().map(Director::name).distinct().collect(Collectors.joining(", "));
         MovieInput movie = new MovieInput(title, first(englishTitle, language.equals("en") ? title : null),
             first(russianTitle, language.equals("ru") ? title : null), original, year(node), director,
             genres, overview, poster(node),
@@ -125,7 +143,7 @@ class TmdbClient implements RecommendationCatalog {
             first(translated(node, "ru", "RU", "overview"), language.equals("ru") ? overview : null),
             first(translated(node, "fr", "FR", "overview"), language.equals("fr") ? overview : null),
             string(node, "original_language"));
-        return new Metadata(movie, facts(node), director);
+        return new Metadata(movie, facts(node), directors);
     }
 
     @Override
@@ -136,22 +154,27 @@ class TmdbClient implements RecommendationCatalog {
         var titles = Stream.of(movie.title(), movie.originalTitle(), movie.titleEn(), movie.titleRu(), movie.titleFr())
             .filter(Objects::nonNull).toList();
         var cast = facts.cast().stream().map(person -> new CastMember(person.id(), person.name())).toList();
-        return new FilmDetails(movie.releaseYear(), titles, metadata.director(), facts.genres(), facts.keywords(), cast,
+        return new FilmDetails(movie.releaseYear(), titles, metadata.directors(), facts.genres(), facts.keywords(), cast,
             facts.runtime());
     }
 
     @Override
     public List<Candidate> recommendations(long movieId, String language) {
         var result = get("/3/movie/{id}/recommendations", language, uri -> uri.build(movieId));
-        List<Candidate> films = new ArrayList<>();
-        for (JsonNode node : result.path("results")) {
-            long id = node.path("id").asLong();
-            String title = first(string(node, "title"), string(node, "original_title"));
-            if (id > 0 && title != null && !node.path("adult").asBoolean()) {
-                films.add(new Candidate(new FilmSummary(id, title, year(node), poster(node)), facts(node).genres()));
-            }
-        }
-        return films;
+        return StreamSupport.stream(result.path("results").spliterator(), false).map(TmdbClient::candidate)
+            .filter(Objects::nonNull).toList();
+    }
+
+    private static Candidate candidate(JsonNode node) {
+        var film = filmSummary(node);
+        return film == null ? null : new Candidate(film, facts(node).genres());
+    }
+
+    private static FilmSummary filmSummary(JsonNode node) {
+        long id = node.path("id").asLong();
+        String title = first(string(node, "title"), string(node, "original_title"));
+        if (id <= 0 || title == null || node.path("adult").asBoolean()) return null;
+        return new FilmSummary(id, title, year(node), poster(node), string(node, "overview"));
     }
 
     private static FilmFacts facts(JsonNode node) {
@@ -200,16 +223,9 @@ class TmdbClient implements RecommendationCatalog {
         }
     }
 
-    private List<FilmSummary> summaries(JsonNode result) {
-        List<FilmSummary> films = new ArrayList<>();
-        for (JsonNode node : result.path("results")) {
-            long id = node.path("id").asLong();
-            String title = first(string(node, "title"), string(node, "original_title"));
-            if (id > 0 && title != null) {
-                films.add(new FilmSummary(id, title, year(node), poster(node)));
-            }
-        }
-        return films;
+    private static List<FilmSummary> summaries(JsonNode result) {
+        return StreamSupport.stream(result.path("results").spliterator(), false).map(TmdbClient::filmSummary)
+            .filter(Objects::nonNull).toList();
     }
 
     private static String locale(String code) {
@@ -257,7 +273,7 @@ class TmdbClient implements RecommendationCatalog {
         return value != null ? value : fallback;
     }
 
-    record Metadata(MovieInput movie, FilmFacts facts, String director) {}
+    record Metadata(MovieInput movie, FilmFacts facts, List<Director> directors) {}
     record FilmFacts(List<Integer> genres, List<String> keywords, List<PersonSummary> cast, Integer runtime) {}
     record PersonSummary(int id, String name, String department) {}
 }

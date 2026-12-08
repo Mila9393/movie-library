@@ -1,6 +1,7 @@
 package be.movielibrary.library;
 
 import be.movielibrary.account.AccountRepository;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,16 +35,21 @@ class CatalogImportService {
     }
 
     @Transactional
-    boolean markWatched(String email, long tmdbId) {
-        return imports.markWatched(email, tmdbId);
+    Optional<LibraryEntryView> markWatched(String email, long tmdbId) {
+        if (!imports.markWatched(email, tmdbId)) {
+            return Optional.empty();
+        }
+        var entry = entries.findByOwnerEmailAndMovieTmdbId(email, tmdbId).orElseThrow();
+        return Optional.of(LibraryEntryView.from(entry));
     }
 
     @Transactional
-    void importWatched(String email, long tmdbId, CatalogFilmImport metadata) {
+    LibraryEntryView importWatched(String email, long tmdbId, CatalogFilmImport metadata) {
         imports.saveFilm(tmdbId, metadata.movie());
         imports.markWatched(email, tmdbId);
         var entry = entries.findByOwnerEmailAndMovieTmdbId(email, tmdbId).orElseThrow();
         imports.saveCast(entry.movie.internalId(), metadata.cast());
+        return LibraryEntryView.from(entry);
     }
 
     @Transactional

@@ -13,8 +13,10 @@ RU: Возможности приложения
   RU: Добавлять фильмы вручную или загружать описание, постер и актёрский состав из The Movie Database (TMDB).
 - Organize films into Watched, Favorites, and Watchlist. Save ratings, notes, favorite actors, and performances you liked.\
   RU: Раскладывать фильмы по спискам «Просмотрено», «Избранное» и «Хочу посмотреть». Сохранять оценки, заметки, любимых актёров и понравившиеся роли.
-- Search by title, director, or actor. Filter by genre, year, or minimum personal rating.\
-  RU: Искать по названию, режиссёру или актёру. Фильтровать по жанру, году или минимальной личной оценке.
+- Search your collection by title, director, or actor. Filter by genre, year, or minimum personal rating.\
+  RU: Искать в своей коллекции по названию, режиссёру или актёру. Фильтровать по жанру, году или минимальной личной оценке.
+- Search TMDB directly by title, director, or actor, read film summaries, and add films to your watchlist. Cards show films already in your collection and update after marking a recommendation as watched.\
+  RU: Искать напрямую в TMDB по названию, режиссёру или актёру, читать описания и добавлять фильмы в «Хочу посмотреть». Карточки отмечают уже сохранённые фильмы и обновляются после отметки рекомендации как просмотренной.
 - Use the interface in English, French, or Russian and switch between regular and compact poster views.\
   RU: Пользоваться интерфейсом на английском, французском или русском и переключаться между обычным и компактным видом постеров.
 
@@ -46,8 +48,8 @@ RU: Технологии
   RU: **Интерфейс** — HTML, CSS и модули чистого JavaScript с Fetch API. Spring Boot отдаёт интерфейс и API из одного приложения.
 - **External catalog** — the TMDB API, accessed by the Java backend through Spring's `RestClient`.\
   RU: **Внешний каталог** — TMDB API, к которому Java-сервер обращается через `RestClient` в Spring.
-- **Build and tests** — Maven Wrapper, JUnit Jupiter, and Mockito.\
-  RU: **Сборка и тестирование** — Maven Wrapper, JUnit Jupiter и Mockito.
+- **Build and tests** — Maven Wrapper, JUnit Jupiter, Mockito, and the Node.js test runner for frontend regression checks.\
+  RU: **Сборка и тестирование** — Maven Wrapper, JUnit Jupiter, Mockito и встроенный тестовый инструмент Node.js для проверок интерфейса.
 
 The project applies the REST API and database concepts from the Week 12 Movie Review API exercise, the layered design taught in Week 13, and the registration and login approach from Week 14.\
 RU: В проекте применены REST API и работа с базой из задания Movie Review API двенадцатой недели, слоистая архитектура из примеров тринадцатой недели и подход к регистрации и входу из урока четырнадцатой недели.
@@ -69,8 +71,8 @@ RU: Код Java находится в каталоге [backend/src/main/java/be
 - **Recommendations** — `DiscoveryController` accepts a `RecommendationRequest`. `DiscoveryService` coordinates the catalog and database reads through `RecommendationCatalog` and `RecommendationLibrary`. `RecommendationRanker` ranks candidates, while `ActorPreferenceRule` and `GenreMatchRule` implement `RecommendationRule`. The API returns `RecommendationPick` results containing a `FilmSummary` and reasons. `DiscoveryFeedback` stores hidden suggestions.\
   RU: **Рекомендации** — `DiscoveryController` принимает `RecommendationRequest`. `DiscoveryService` получает сведения через `RecommendationCatalog` и `RecommendationLibrary`. `RecommendationRanker` упорядочивает кандидатов, а `ActorPreferenceRule` и `GenreMatchRule` реализуют интерфейс `RecommendationRule`. API возвращает `RecommendationPick` с краткой карточкой `FilmSummary` и причинами подбора. `DiscoveryFeedback` хранит сведения о скрытых предложениях.
 
-The [frontend](frontend) keeps general UI and form handling in `app.js`, recommendation and cast interactions in `assets/discovery.js`, and genre labels in `assets/genres.js`. The Java backend reads the same genre definitions through `LibraryGenres`.\
-RU: Во [фронтенде](frontend) `app.js` отвечает за общий интерфейс и формы, `assets/discovery.js` — за рекомендации и актёрский состав, а `assets/genres.js` — за подписи жанров. Java-сервер читает тот же справочник жанров через `LibraryGenres`.
+The [frontend](frontend) keeps general UI and form handling in `app.js`, catalog search in `assets/catalog.js`, recommendation and cast interactions in `assets/discovery.js`, and shared film cards in `assets/movie-card.js`. Genre labels live in `assets/genres.js`; the Java backend reads the same definitions through `LibraryGenres`.\
+RU: Во [фронтенде](frontend) `app.js` отвечает за общий интерфейс и формы, `assets/catalog.js` — за поиск в каталоге, `assets/discovery.js` — за рекомендации и актёрский состав, а `assets/movie-card.js` — за общую часть карточек фильмов. Подписи жанров находятся в `assets/genres.js`; Java-сервер читает тот же справочник через `LibraryGenres`.
 
 ## Run locally
 RU: Запуск на компьютере
@@ -102,6 +104,9 @@ RU: Запуск тестов
 
 From `backend`, run `.\mvnw.cmd test` on Windows or `./mvnw test` on macOS and Linux. The tests cover ranking, exclusion of saved and hidden films, actor preferences, catalog errors, and duplicate imports. The test suite uses simulated catalog and database responses.\
 RU: Из папки `backend` выполните `.\mvnw.cmd test` на Windows или `./mvnw test` на macOS и Linux. Тесты покрывают ранжирование, исключение сохранённых и скрытых фильмов, актёрские предпочтения, ошибки каталога и повторный импорт. В тестах используются имитации ответов каталога и базы данных.
+
+Frontend regression checks run from the repository root with Node.js: `node --test tests/frontend/collection-sync.test.mjs`. They verify cached catalog updates after saving a watched film, failed requests, and responses arriving after sign-out.\
+RU: Проверки интерфейса запускаются из корня репозитория через Node.js: `node --test tests/frontend/collection-sync.test.mjs`. Они проверяют обновление открытого каталога после сохранения просмотренного фильма, ошибки запросов и ответы после выхода из аккаунта.
 
 ## Attribution
 RU: Источники и лицензии

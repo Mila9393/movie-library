@@ -16,4 +16,16 @@ interface LibraryEntryRepository extends JpaRepository<LibraryEntry, Long>, JpaS
         where e.owner.email = :email and e.mainGenre is not null and e.mainGenre <> ''
         """)
     List<String> findMainGenresByOwnerEmail(@Param("email") String email);
+
+    @Query("""
+        select e.id as entryId, m.tmdbId as tmdbId
+        from LibraryEntry e join e.movie m
+        where e.owner.email = :email and m.tmdbId in :tmdbIds
+        """)
+    List<CatalogEntryLink> findCatalogEntries(@Param("email") String email, @Param("tmdbIds") List<Long> tmdbIds);
+
+    interface CatalogEntryLink {
+        Long getEntryId();
+        Long getTmdbId();
+    }
 }

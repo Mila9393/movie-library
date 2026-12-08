@@ -2,6 +2,7 @@ package be.movielibrary.library;
 
 import be.movielibrary.library.RecommendationCatalog.Candidate;
 import be.movielibrary.library.RecommendationCatalog.CastMember;
+import be.movielibrary.library.RecommendationCatalog.Director;
 import be.movielibrary.library.RecommendationCatalog.FilmDetails;
 import be.movielibrary.library.RecommendationPick.Reason;
 import be.movielibrary.library.RecommendationRule.CandidateContext;
@@ -53,9 +54,11 @@ class RecommendationRanker {
     Scored score(Potential potential, FilmDetails film, RecommendationRequest request, Preferences preferences) {
         var avoidedThemes = terms(request.avoid());
         var summary = potential.candidate().film();
+        boolean directorsOnly = Boolean.TRUE.equals(request.directors());
         if (film == null) {
-            // Catalog summaries cannot establish a duration or rule out an unwanted keyword.
-            if (request.maxMinutes() != null || Boolean.TRUE.equals(request.limitDark()) || !avoidedThemes.isEmpty()) return null;
+            // Catalog summaries cannot verify a director, duration or unwanted keyword.
+            if (directorsOnly || request.maxMinutes() != null || Boolean.TRUE.equals(request.limitDark())
+                || !avoidedThemes.isEmpty()) return null;
             return new Scored(summary, baseline(potential, request), potential.candidate().genres(), anchorReasons(potential));
         }
         if (matchesSavedTitle(preferences.savedManualFilms(), film.year(), film.titles())) return null;
@@ -73,6 +76,7 @@ class RecommendationRanker {
         Set<String> selectedThemes = terms(request.want());
         Set<Integer> cast = film.cast().stream().map(CastMember::id).collect(Collectors.toSet());
         Set<String> supportedThemes = new LinkedHashSet<>();
+        boolean hasMatchingDirector = false;
         for (var appearance : potential.appearances()) {
             var anchor = appearance.source().anchor();
             var seed = appearance.source().details();
@@ -86,12 +90,16 @@ class RecommendationRanker {
                 value += 0.45 * Math.min(3, inCommon.size()) * weight(anchor);
                 inCommon.stream().limit(2).forEach(person -> reasons.add(new Reason("cast", person.name())));
             }
-            if (Boolean.TRUE.equals(request.directors()) && !film.director().isBlank()
-                && film.director().equalsIgnoreCase(seed.director())) {
-                value += 1.2 * weight(anchor);
-                reasons.add(new Reason("director", film.director()));
+            if (directorsOnly) {
+                var sharedDirectors = sharedDirectors(film, seed);
+                if (!sharedDirectors.isEmpty()) {
+                    hasMatchingDirector = true;
+                    value += 1.2 * weight(anchor);
+                    sharedDirectors.forEach(director -> reasons.add(new Reason("director", director.name())));
+                }
             }
         }
+        if (directorsOnly && !hasMatchingDirector) return null;
         supportedThemes.addAll(matchTerms(words, selectedThemes));
         value += 0.7 * Math.min(5, supportedThemes.size());
         value += 1.0 * matchTerms(words, selectedThemes).size();
@@ -136,6 +144,11 @@ class RecommendationRanker {
     private List<Reason> anchorReasons(Potential potential) {
         return potential.appearances().stream().limit(2)
             .map(appearance -> new Reason("anchor", appearance.source().anchor().title())).toList();
+    }
+
+    private static List<Director> sharedDirectors(FilmDetails film, FilmDetails seed) {
+        Set<Integer> seedIds = seed.directors().stream().map(Director::id).collect(Collectors.toSet());
+        return film.directors().stream().filter(director -> director.id() > 0 && seedIds.contains(director.id())).toList();
     }
 
     private static double weight(Anchor anchor) {

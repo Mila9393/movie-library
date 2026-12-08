@@ -2,6 +2,7 @@ package be.movielibrary.library;
 
 import be.movielibrary.library.RecommendationCatalog.Candidate;
 import be.movielibrary.library.RecommendationCatalog.CastMember;
+import be.movielibrary.library.RecommendationCatalog.Director;
 import be.movielibrary.library.RecommendationCatalog.FilmDetails;
 import be.movielibrary.library.RecommendationPick.Reason;
 import be.movielibrary.library.RecommendationRanker.Anchor;
@@ -39,7 +40,7 @@ class DiscoveryServiceTest {
         when(actors.performanceActors(EMAIL)).thenReturn(Set.of(99));
         when(catalog.recommendationDetails(1)).thenReturn(details("Anchor", List.of()));
         when(catalog.recommendationDetails(6)).thenReturn(new FilmDetails(2001, List.of("Alternate title", "елка"),
-            "", List.of(), List.of(), List.of(), 90));
+            List.of(), List.of(), List.of(), List.of(), 90));
         when(catalog.recommendationDetails(7)).thenReturn(details("Visible", List.of(new CastMember(99, "Example Actor"))));
         when(catalog.recommendations(1, "ru")).thenReturn(List.of(candidate(1), candidate(2), candidate(3),
             candidate(4), candidate(5), candidate(6), candidate(7)));
@@ -54,6 +55,31 @@ class DiscoveryServiceTest {
         for (long excluded = 2; excluded <= 5; excluded++) {
             verify(catalog, never()).recommendationDetails(excluded);
         }
+    }
+
+    @Test
+    void usesTheDirectorsFilmographyAndExcludesOtherDirectors() {
+        var fellini = List.of(new Director(12, "Federico Fellini"));
+        when(library.findAnchor(EMAIL, 10)).thenReturn(Optional.of(new Anchor(1, "One", null, null, null)));
+        when(library.findAnchor(EMAIL, 11)).thenReturn(Optional.of(new Anchor(2, "Two", null, null, null)));
+        when(feedback.hiddenFilms(EMAIL)).thenReturn(List.of());
+        when(catalog.recommendationDetails(1)).thenReturn(new FilmDetails(2001, List.of("One"), fellini,
+            List.of(), List.of(), List.of(), 90));
+        when(catalog.recommendationDetails(2)).thenReturn(new FilmDetails(2001, List.of("Two"), fellini,
+            List.of(), List.of(), List.of(), 90));
+        when(catalog.directedFilms(12, "ru")).thenReturn(List.of(candidate(1), candidate(2), candidate(3), candidate(4)));
+        when(catalog.recommendationDetails(3)).thenReturn(details("Other director", List.of()));
+        when(catalog.recommendationDetails(4)).thenReturn(new FilmDetails(2001, List.of("Match"), fellini,
+            List.of(), List.of(), List.of(), 90));
+
+        var request = new RecommendationRequest(List.of(10L, 11L), false, false, true, false, false, false, false,
+            false, null, null, null, 5, null, null);
+        var picks = discovery.find(EMAIL, request, "ru");
+
+        assertEquals(List.of(4L), picks.stream().map(pick -> pick.film().id()).toList());
+        verify(catalog).directedFilms(12, "ru");
+        verify(catalog, never()).recommendations(1, "ru");
+        verify(catalog, never()).recommendations(2, "ru");
     }
 
     @Test
@@ -79,10 +105,10 @@ class DiscoveryServiceTest {
     }
 
     private static Candidate candidate(long id) {
-        return new Candidate(new FilmSummary(id, "Film " + id, 2001, null), List.of());
+        return new Candidate(new FilmSummary(id, "Film " + id, 2001, null, null), List.of());
     }
 
     private static FilmDetails details(String title, List<CastMember> cast) {
-        return new FilmDetails(2001, List.of(title), "", List.of(), List.of(), cast, 90);
+        return new FilmDetails(2001, List.of(title), List.of(), List.of(), List.of(), cast, 90);
     }
 }

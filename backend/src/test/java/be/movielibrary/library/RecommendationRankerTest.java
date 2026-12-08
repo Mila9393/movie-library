@@ -2,6 +2,7 @@ package be.movielibrary.library;
 
 import be.movielibrary.library.RecommendationCatalog.Candidate;
 import be.movielibrary.library.RecommendationCatalog.CastMember;
+import be.movielibrary.library.RecommendationCatalog.Director;
 import be.movielibrary.library.RecommendationCatalog.FilmDetails;
 import be.movielibrary.library.RecommendationPick.Reason;
 import be.movielibrary.library.RecommendationRanker.Anchor;
@@ -19,7 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 class RecommendationRankerTest {
     private static final CastMember ACTOR = new CastMember(7, "Example Actor");
-    private static final FilmDetails ANCHOR_DETAILS = new FilmDetails(2000, List.of("Anchor"), "Same Director",
+    private static final FilmDetails ANCHOR_DETAILS = new FilmDetails(2000, List.of("Anchor"), List.of(new Director(12, "Same Director")),
         List.of(18), List.of("identity"), List.of(ACTOR), 100);
     private static final Anchor ANCHOR = new Anchor(1, "Anchor", 8, "mystery", "cruelty");
     private static final Preferences NO_PREFERENCES = new Preferences(Set.of(), Set.of(), Set.of());
@@ -31,7 +32,7 @@ class RecommendationRankerTest {
             null, null, null, 5, " Mystery ", "");
         var candidate = candidate(10, "Candidate", 2001);
         var potential = ranker.shortlist(List.of(source(candidate)), request, Set.of(), Set.of(), 5).getFirst();
-        var film = new FilmDetails(2001, List.of("Candidate"), "same director", List.of(18),
+        var film = new FilmDetails(2001, List.of("Candidate"), List.of(new Director(12, "same director")), List.of(18),
             List.of("gothic", "identity", "mystery", "cruelty"), List.of(ACTOR), 90);
         var result = ranker.score(potential, film, request, new Preferences(Set.of(), Set.of(7), Set.of(7)));
 
@@ -47,7 +48,7 @@ class RecommendationRankerTest {
         var request = request(true, false, null, null, null, null);
         var potential = ranker.shortlist(List.of(source(candidate(10, "Candidate", 2001))), request, Set.of(), Set.of(), 5)
             .getFirst();
-        var film = new FilmDetails(2001, List.of("Candidate"), "", List.of(18), List.of(), List.of(ACTOR), 90);
+        var film = new FilmDetails(2001, List.of("Candidate"), List.of(), List.of(18), List.of(), List.of(ACTOR), 90);
 
         assertEquals(List.of(new Reason("anchor", "Anchor"), new Reason("favoriteActor", "Example Actor"),
                 new Reason("performance", "Example Actor"), new Reason("genre", "")),
@@ -62,7 +63,7 @@ class RecommendationRankerTest {
         var request = request(false, false, null, null, null, null);
         var potential = ranker.shortlist(List.of(source(candidate(10, "Candidate", 2001))), request, Set.of(), Set.of(), 5)
             .getFirst();
-        var film = new FilmDetails(2001, List.of("Candidate"), "", List.of(), List.of(), List.of(), 90);
+        var film = new FilmDetails(2001, List.of("Candidate"), List.of(), List.of(), List.of(), List.of(), 90);
 
         var standard = standardRules.score(potential, film, request, NO_PREFERENCES);
         var extended = extendedRules.score(potential, film, request, NO_PREFERENCES);
@@ -91,13 +92,29 @@ class RecommendationRankerTest {
         var potential = ranker.shortlist(List.of(source(candidate(10, "Candidate", 2001))), request, Set.of(), Set.of(), 5)
             .getFirst();
         var preferences = new Preferences(Set.of(FilmTitle.of(2001, "Русское название")), Set.of(), Set.of());
-        var film = new FilmDetails(2001, List.of("Candidate", "Русское название"), "", List.of(), List.of(), List.of(), 90);
+        var film = new FilmDetails(2001, List.of("Candidate", "Русское название"), List.of(), List.of(), List.of(), List.of(), 90);
 
         assertNull(ranker.score(potential, film, request, preferences));
         assertNotNull(ranker.score(potential, null, request, preferences));
         assertNull(ranker.score(potential, null, request(false, false, null, null, 110, null), preferences));
         assertNull(ranker.score(potential, null, request(false, true, null, null, null, null), preferences));
         assertNull(ranker.score(potential, null, request(false, false, null, null, null, "violence"), preferences));
+    }
+
+    @Test
+    void sameDirectorRequiresAConfirmedCreditForTheSamePerson() {
+        var request = new RecommendationRequest(List.of(1L), true, true, true, false, false, false, false, false,
+            null, null, null, 5, null, null);
+        var potential = ranker.shortlist(List.of(source(candidate(10, "Candidate", 2001))), request, Set.of(), Set.of(), 5)
+            .getFirst();
+        var differentDirector = new FilmDetails(2001, List.of("Candidate"), List.of(new Director(99, "Same Director")),
+            List.of(18), List.of("identity"), List.of(), 90);
+        var coDirected = new FilmDetails(2001, List.of("Candidate"),
+            List.of(new Director(99, "Co-director"), new Director(12, "Localized name")), List.of(18), List.of(), List.of(), 90);
+
+        assertNull(ranker.score(potential, differentDirector, request, NO_PREFERENCES));
+        assertNull(ranker.score(potential, null, request, NO_PREFERENCES));
+        assertNotNull(ranker.score(potential, coDirected, request, NO_PREFERENCES));
     }
 
     @Test
@@ -123,10 +140,10 @@ class RecommendationRankerTest {
     }
 
     private static Candidate candidate(long id, String title, Integer year) {
-        return new Candidate(new FilmSummary(id, title, year, null), List.of(18));
+        return new Candidate(new FilmSummary(id, title, year, null, null), List.of(18));
     }
 
     private static Scored scored(long id, double score, int genre) {
-        return new Scored(new FilmSummary(id, "Film " + id, 2001, null), score, List.of(genre), List.of());
+        return new Scored(new FilmSummary(id, "Film " + id, 2001, null, null), score, List.of(genre), List.of());
     }
 }
