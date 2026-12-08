@@ -19,6 +19,8 @@ RU: Возможности приложения
   RU: Искать напрямую в TMDB по названию, режиссёру или актёру, читать описания и добавлять фильмы в «Хочу посмотреть». Карточки отмечают уже сохранённые фильмы и обновляются после отметки рекомендации как просмотренной.
 - Use the interface in English, French, or Russian and switch between regular and compact poster views.\
   RU: Пользоваться интерфейсом на английском, французском или русском и переключаться между обычным и компактным видом постеров.
+- Browse poster grids with two-line title labels and compact vertical spacing. Hover over a card to read the full title; saved film details also keep the complete title.\
+  RU: Просматривать сетку постеров с подписями в две строки и небольшими вертикальными отступами. Наведите указатель на карточку, чтобы прочитать полное название; в подробностях сохранённого фильма оно также отображается полностью.
 
 ## What makes this project different
 RU: Особенности проекта

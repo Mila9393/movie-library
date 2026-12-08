@@ -3,6 +3,7 @@ export function createMovieCard(film, poster) {
   card.className = "film suggestion";
   const title = document.createElement("strong");
   title.textContent = [film.title, film.year].filter(Boolean).join(" · ");
+  card.title = title.textContent;
   card.append(poster({ movie: film, impressions: {} }), title);
 
   if (film.overview) {

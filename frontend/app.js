@@ -260,6 +260,7 @@ function filmCard(entry) {
   card.className = "film";
   const title = document.createElement("strong");
   title.textContent = titleOf(entry.movie);
+  card.title = title.textContent;
   const meta = document.createElement("small");
   const badges = flagFields.filter(flag => entry.impressions[flag]).map(flag => t(flag));
   if (entry.impressions.rating != null) badges.push(number(entry.impressions.rating / 2) + " ★");
