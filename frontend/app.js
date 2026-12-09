@@ -261,12 +261,27 @@ function filmCard(entry) {
   const title = document.createElement("strong");
   title.textContent = titleOf(entry.movie);
   card.title = title.textContent;
-  const meta = document.createElement("small");
-  const badges = flagFields.filter(flag => entry.impressions[flag]).map(flag => t(flag));
-  if (entry.impressions.rating != null) badges.push(number(entry.impressions.rating / 2) + " ★");
-  meta.textContent = [entry.movie.releaseYear, genreLabel(entry.impressions.mainGenre, language), ...badges]
+  const release = [entry.movie.releaseYear, genreLabel(entry.impressions.mainGenre, language)]
     .filter(Boolean).join(" · ");
-  card.append(poster(entry), title, meta);
+  const flags = flagFields.filter(flag => entry.impressions[flag]);
+  const badges = flags.map(flag => t(flag));
+  if (entry.impressions.rating != null) badges.push(number(entry.impressions.rating / 2) + " ★");
+
+  const meta = document.createElement("small");
+  meta.className = "film-meta";
+  meta.textContent = [release, ...badges].filter(Boolean).join(" · ");
+
+  const compactMeta = document.createElement("small");
+  compactMeta.className = "film-compact-meta";
+  const yearAndGenre = document.createElement("span");
+  yearAndGenre.textContent = release;
+  yearAndGenre.title = release;
+  const status = document.createElement("span");
+  const statusFlag = flags.includes(currentTab) ? currentTab : flags[0];
+  status.textContent = statusFlag ? t(statusFlag) : "";
+  compactMeta.append(yearAndGenre, status);
+
+  card.append(poster(entry), title, meta, compactMeta);
   card.addEventListener("click", () => editFilm(entry.id));
   return card;
 }
