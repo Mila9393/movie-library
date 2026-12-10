@@ -1,3 +1,4 @@
+import { accountWords, initAccountUi, takeAccountLink } from "./assets/account.js";
 import { catalogWords, initCatalog } from "./assets/catalog.js";
 import { discoveryWords, initDiscovery } from "./assets/discovery.js";
 import { genreLabel, genreOptions, genreValue } from "./assets/genres.js";
@@ -78,7 +79,7 @@ const words = {
   }
 };
 
-for (const code of Object.keys(words)) Object.assign(words[code], catalogWords[code], discoveryWords[code]);
+for (const code of Object.keys(words)) Object.assign(words[code], catalogWords[code], discoveryWords[code], accountWords[code]);
 
 const $ = id => document.getElementById(id);
 const authForm = $("auth-form");
@@ -103,6 +104,9 @@ let language = Object.hasOwn(words, savedLanguage) ? savedLanguage : "en";
 let token = "";
 let profile = null;
 let registerMode = false;
+const accountLink = takeAccountLink();
+let invitation = accountLink?.action === "invite" ? accountLink.token : null;
+let authOptions = { inviteOnly:false, requireVerifiedEmail:false, mailEnabled:false };
 let currentTab = "all";
 let editing = null;
 let catalogSelection = null;
@@ -112,6 +116,10 @@ let savedMainGenres = [];
 let searchTimer;
 
 const t = key => words[language][key];
+const accountUi = initAccountUi({
+  api, t, profile: () => profile, options: () => authOptions, signOut,
+  authEmail: () => authForm.elements.email.value
+});
 const number = value => new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(value);
 const discovery = initDiscovery({
   api, t, language: () => language, titleOf, poster, requestError,
@@ -172,6 +180,7 @@ function applyLanguage() {
     select.value = value;
   }
   setAuthMode(registerMode);
+  accountUi.render();
   if (filmDialog.open) {
     showFilmDetails();
     renderMainGenre();
@@ -185,7 +194,14 @@ function applyLanguage() {
 }
 
 function setAuthMode(register) {
+  $("register-mode").hidden = authOptions.inviteOnly && !invitation;
+  register = register && !$("register-mode").hidden;
   registerMode = register;
+  const hint = invitation && register ? "invited" : authOptions.inviteOnly && !invitation ? "invitationRequired" : "";
+  $("registration-hint").hidden = !hint;
+  $("registration-hint").textContent = hint ? t(hint) : "";
+  $("forgot-password").hidden = register || !authOptions.mailEnabled;
+  $("resend-verification").hidden = register || !authOptions.mailEnabled;
   $("name-row").hidden = !register;
   authForm.elements.name.required = register;
   authForm.elements.password.minLength = register ? 12 : 1;
@@ -223,6 +239,7 @@ function signOut(status = "") {
   filmDetailsRequest?.abort();
   movieDetailsEditor.close();
   if (filmDialog.open) filmDialog.close();
+  accountUi.reset();
   token = "";
   profile = null;
   savedMainGenres = [];
@@ -254,8 +271,16 @@ authForm.addEventListener("submit", async event => {
   $("auth-submit").disabled = true;
   try {
     if (registerMode) {
-      await api("/auth/register", {method:"POST", data:{...login, name:values.name.trim()}});
+      const account = await api("/auth/register", {
+        method:"POST", data:{ ...login, name:values.name.trim(), invitation }
+      });
+      invitation = null;
       setAuthMode(false);
+      if (authOptions.requireVerifiedEmail && !account.emailVerified) {
+        authForm.elements.password.value = "";
+        $("auth-status").textContent = t("verifyBeforeLogin");
+        return;
+      }
     }
     token = (await api("/auth/login", {method:"POST", data:login})).token;
     profile = await api("/api/user/profile");
@@ -267,7 +292,9 @@ authForm.addEventListener("submit", async event => {
     await showLibrary();
   } catch (error) {
     token = "";
-    $("auth-status").textContent = message(error, true);
+    $("auth-status").textContent = error.status === 403
+      ? t(registerMode ? "invitationRequired" : "verifyBeforeLogin")
+      : message(error, true);
   } finally {
     $("auth-submit").disabled = false;
   }
@@ -645,3 +672,14 @@ $("all-posters-option").hidden = !pageObserver;
 updatePosterSize();
 selectTab("all");
 applyLanguage();
+if (invitation) setAuthMode(true);
+accountUi.openLink(accountLink);
+if (accountLink?.action === "invite" && !invitation) $("auth-status").textContent = t("invalidAccountLink");
+
+api("/auth/options").then(options => {
+  authOptions = options;
+  setAuthMode(registerMode);
+  accountUi.render();
+}).catch(() => {
+  // The sign-in form can still report a connection error if options are unavailable.
+});

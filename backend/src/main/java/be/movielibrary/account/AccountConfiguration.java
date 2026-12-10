@@ -9,15 +9,18 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.*;
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
@@ -45,15 +48,39 @@ class AccountConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(SecretKey key) {
+    JwtDecoder jwtDecoder(SecretKey key, AccountRepository accounts, AccountSettings settings) {
         var decoder = NimbusJwtDecoder.withSecretKey(key).macAlgorithm(MacAlgorithm.HS256).build();
-        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+        var claims = new DelegatingOAuth2TokenValidator<>(
             JwtValidators.createDefaultWithIssuer(ISSUER),
-            new JwtClaimValidator<>("aud", (java.util.List<String> values) ->
-                values != null && values.contains(AUDIENCE)),
+            new JwtClaimValidator<>("aud", (java.util.List<String> values) -> values != null && values.contains(AUDIENCE)),
             new JwtClaimValidator<>("exp", (java.time.Instant expiration) -> expiration != null),
-            new JwtClaimValidator<>("sub", (String subject) -> subject != null && !subject.isBlank())));
+            new JwtClaimValidator<>("sub", (String subject) -> subject != null && !subject.isBlank()));
+        decoder.setJwtValidator(token -> {
+            var validation = claims.validate(token);
+            return validation.hasErrors() ? validation : currentSession(token, accounts, settings);
+        });
         return decoder;
+    }
+
+    static OAuth2TokenValidatorResult currentSession(Jwt token, AccountRepository accounts, AccountSettings settings) {
+        if (token.getClaims().get("uid") instanceof Number id
+            && token.getClaims().get("version") instanceof Number version
+            && accounts.findByEmail(token.getSubject()).filter(account ->
+                account.id() == id.longValue() && account.sessionVersion() == version.longValue() && account.enabled()
+                && (!settings.requireVerifiedEmail() || account.emailVerified())).isPresent()) {
+            return OAuth2TokenValidatorResult.success();
+        }
+        return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Sign in again.", null));
+    }
+
+    @Bean
+    ThreadPoolTaskExecutor accountMailExecutor() {
+        var executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(2);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(32);
+        executor.setThreadNamePrefix("account-mail-");
+        return executor;
     }
 
     @Bean
@@ -67,8 +94,9 @@ class AccountConfiguration {
             .authorizeHttpRequests(requests -> requests
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js",
-                    "/assets/**", "/api/health").permitAll()
-                .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login").permitAll()
+                    "/assets/**", "/api/health", "/auth/options").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/verification/request",
+                    "/auth/verification/confirm", "/auth/password/request", "/auth/password/reset").permitAll()
                 .anyRequest().authenticated())
             .oauth2ResourceServer(resource -> resource.jwt(Customizer.withDefaults()))
             .build();

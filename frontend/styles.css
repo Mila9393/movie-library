@@ -189,3 +189,13 @@ details .form-grid { margin-top: .7rem; }
 .suggestion .poster { max-height: 340px; }
 .suggestion-feedback > div { display: grid; gap: .25rem; margin-top: .35rem; }
 .suggestion-feedback button { text-align: left; }
+
+.account-dialog { max-width: 44rem; }
+.account-dialog details { margin-top: 1rem; }
+.account-dialog details form, #admin-delete { margin-top: .75rem; }
+.account-dialog .status { margin-top: .7rem; }
+.account-actions { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.account-list { display: grid; gap: .65rem; list-style: none; padding: 0; }
+.account-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+.account-list li span { flex: 1 1 14rem; overflow-wrap: anywhere; }
+.account-dialog .danger { color: #96231c; border-color: #bd4d46; }

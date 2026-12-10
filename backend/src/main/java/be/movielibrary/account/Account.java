@@ -1,6 +1,7 @@
 package be.movielibrary.account;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 
 @Entity
 @Table(name = "app_user")
@@ -18,6 +19,14 @@ public class Account {
     @Column(nullable = false, length = 100)
     private String passwordHash;
 
+    private Instant emailVerifiedAt;
+
+    @Column(nullable = false)
+    private boolean enabled = true;
+
+    @Column(nullable = false)
+    private long sessionVersion;
+
     protected Account() {}
 
     Account(String name, String email, String passwordHash) {
@@ -30,4 +39,23 @@ public class Account {
     String name() { return name; }
     String email() { return email; }
     String passwordHash() { return passwordHash; }
+    boolean emailVerified() { return emailVerifiedAt != null; }
+    boolean enabled() { return enabled; }
+    long sessionVersion() { return sessionVersion; }
+
+    void verifyEmail() {
+        emailVerifiedAt = Instant.now();
+    }
+
+    void changePassword(String newHash) {
+        passwordHash = newHash;
+        sessionVersion++;
+    }
+
+    void setEnabled(boolean enabled) {
+        if (this.enabled != enabled) {
+            this.enabled = enabled;
+            sessionVersion++;
+        }
+    }
 }
