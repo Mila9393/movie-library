@@ -13,9 +13,11 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/library")
 class LibraryController {
     private final LibraryService service;
+    private final MovieDetailsService movieDetails;
 
-    LibraryController(LibraryService service) {
+    LibraryController(LibraryService service, MovieDetailsService movieDetails) {
         this.service = service;
+        this.movieDetails = movieDetails;
     }
 
     @GetMapping
@@ -51,6 +53,16 @@ class LibraryController {
     @PutMapping("/{id}")
     LibraryEntryView update(Principal user, @PathVariable long id, @Valid @RequestBody Impressions data) {
         return service.update(user.getName(), id, data);
+    }
+
+    @PatchMapping("/{id}/details")
+    LibraryEntryView updateDetails(Principal user, @PathVariable long id, @Valid @RequestBody MovieDetailsEdit data) {
+        return movieDetails.update(user.getName(), id, data);
+    }
+
+    @DeleteMapping("/{id}/details")
+    LibraryEntryView restoreCatalogDetails(Principal user, @PathVariable long id) {
+        return movieDetails.restoreCatalogDetails(user.getName(), id);
     }
 
     @DeleteMapping("/{id}")

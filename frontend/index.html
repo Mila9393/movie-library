@@ -65,13 +65,21 @@
         <label><span data-i18n="minRating">Minimum rating</span><select id="rating-filter"><option value="" data-i18n="any">Any</option><option value="4">2 ★</option><option value="6">3 ★</option><option value="8">4 ★</option><option value="9">4.5 ★</option><option value="10">5 ★</option></select></label>
         <label><span data-i18n="sort">Sort</span><select id="sort"><option value="recent" data-i18n="recent">Recently added</option><option value="title" data-i18n="alphabetical">Title A–Z</option></select></label>
       </div>
-      <label class="poster-size-toggle">
-        <input id="compact-posters" type="checkbox">
-        <span data-i18n="compactPosters">Compact posters</span>
-      </label>
+      <div class="library-display-options">
+        <label class="poster-size-toggle">
+          <input id="compact-posters" type="checkbox">
+          <span data-i18n="compactPosters">Compact posters</span>
+        </label>
+        <label class="poster-size-toggle" id="all-posters-option">
+          <input id="all-posters" type="checkbox">
+          <span data-i18n="allPosters">Show all posters</span>
+        </label>
+        <p class="library-count" id="library-count" role="status" hidden></p>
+      </div>
       <p class="status" id="library-status" role="status"></p>
       <div id="films" class="films"></div>
       <button id="more" class="more" hidden data-i18n="more">Show more</button>
+      <div id="library-next-page" class="library-next-page" aria-hidden="true" hidden></div>
     </section>
     <section id="discovery" hidden>
       <h1 data-i18n="discover">What to watch</h1>
@@ -155,6 +163,7 @@
     <div class="dialog-head"><h2 id="dialog-title"></h2><button class="quiet" type="button" id="close-dialog" aria-label="Close">×</button></div>
     <form id="film-form">
       <div id="movie-details" class="movie-details" hidden></div>
+      <button id="edit-movie-details" class="edit-movie-details" type="button" data-i18n="editMovieDetails" hidden>Edit film details</button>
       <div id="manual-fields" class="form-grid">
         <label><span data-i18n="title">Title</span><input name="title" maxlength="250" required></label>
         <label><span data-i18n="year">Year</span><input name="releaseYear" type="number" min="1870" max="2200"></label>
@@ -197,6 +206,23 @@
     </form>
     <details id="cast-panel" hidden><summary data-i18n="cast">Cast</summary><div id="cast-results"></div></details>
     <p class="status" id="cast-status" role="status"></p>
+  </dialog>
+  <dialog id="movie-details-dialog" aria-labelledby="movie-details-heading">
+    <h2 id="movie-details-heading" data-i18n="editMovieDetails">Edit film details</h2>
+    <form id="movie-details-form">
+      <div class="form-grid">
+        <label><span data-i18n="title">Title</span><input name="title" maxlength="250" required></label>
+        <label><span data-i18n="year">Year</span><input name="releaseYear" type="number" min="1870" max="2200"></label>
+        <label class="wide"><span data-i18n="director">Director</span><input name="director" maxlength="250"></label>
+        <label class="wide"><span data-i18n="description">Description</span><textarea name="description" rows="5" maxlength="8000"></textarea></label>
+      </div>
+      <p class="status" id="movie-details-status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="primary" type="submit" data-i18n="save">Save</button>
+        <button id="cancel-movie-details" type="button" data-i18n="cancel">Cancel</button>
+        <button id="restore-catalog-details" type="button" data-i18n="restoreCatalogDetails" hidden>Restore catalog details</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>

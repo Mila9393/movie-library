@@ -15,7 +15,7 @@ class CatalogControllerTest {
     private final CatalogImportService imports = mock(CatalogImportService.class);
     private final CatalogController controller = new CatalogController(catalog, imports, mock(CatalogSearchResults.class));
     private final Principal viewer = () -> "viewer@example.invalid";
-    private final LibraryEntryView saved = new LibraryEntryView(51L, 12L, null, null);
+    private final LibraryEntryView saved = new LibraryEntryView(51L, 12L, null, null, false);
 
     @Test
     void markingAKnownFilmWatchedReturnsItsCollectionEntryWithoutCallingTmdb() {

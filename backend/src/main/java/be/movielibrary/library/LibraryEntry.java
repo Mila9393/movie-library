@@ -2,9 +2,11 @@ package be.movielibrary.library;
 
 import be.movielibrary.account.Account;
 import jakarta.persistence.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
 @Table(name = "library_entry")
+@DynamicUpdate
 class LibraryEntry {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -16,6 +18,9 @@ class LibraryEntry {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     Movie movie;
+
+    @Embedded
+    PersonalMovieDetails personalDetails = new PersonalMovieDetails();
 
     boolean watched;
     boolean favorite;

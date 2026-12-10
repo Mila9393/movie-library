@@ -35,12 +35,12 @@ class LibraryService {
         if (filter.page() < 0 || filter.page() > 10000) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid page number.");
         }
-        Sort sort = "title".equals(filter.sort())
-            ? Sort.by(Sort.Order.asc("movie.title").ignoreCase(), Sort.Order.asc("id"))
-            : Sort.by(Sort.Direction.DESC, "id");
-        var page = entries.findAll(matches(email, filter),
-            PageRequest.of(filter.page(), PAGE_SIZE, sort));
-        return new LibraryPage(page.map(LibraryEntryView::from).getContent(), page.getTotalElements(), page.hasNext());
+        boolean byTitle = "title".equals(filter.sort());
+        Sort sort = byTitle ? Sort.unsorted() : Sort.by(Sort.Direction.DESC, "id");
+        var page = entries.findAll(matches(email, filter, byTitle), PageRequest.of(filter.page(), PAGE_SIZE, sort));
+        long matchingTotal = page.getTotalElements();
+        long collectionTotal = filter.isWholeCollection() ? matchingTotal : entries.countByOwnerEmail(email);
+        return new LibraryPage(page.map(LibraryEntryView::from).getContent(), matchingTotal, page.hasNext(), collectionTotal);
     }
 
     @Transactional(readOnly = true)
@@ -48,7 +48,7 @@ class LibraryService {
         return entries.findMainGenresByOwnerEmail(email);
     }
 
-    private Specification<LibraryEntry> matches(String email, LibraryQuery filter) {
+    private Specification<LibraryEntry> matches(String email, LibraryQuery filter, boolean byTitle) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.equal(root.join("owner").get("email"), email));
@@ -64,11 +64,18 @@ class LibraryService {
                 predicates.add(cb.lower(cb.trim(root.get("mainGenre"))).in(genres.matchingValues(filter.genre())));
             }
             Join<LibraryEntry, Movie> movie = root.join("movie");
+            var personal = root.<PersonalMovieDetails>get("personalDetails");
+            if (byTitle && query.getResultType() != Long.class) {
+                var title = cb.coalesce(personal.<String>get("title"), movie.<String>get("title"));
+                query.orderBy(cb.asc(cb.lower(title)), cb.asc(root.get("id")));
+            }
             if (filter.tmdbOnly()) {
                 predicates.add(cb.isNotNull(movie.get("tmdbId")));
             }
             if (filter.year() != null) {
-                predicates.add(cb.equal(movie.get("releaseYear"), filter.year()));
+                var year = cb.<Integer>selectCase().when(cb.isTrue(personal.get("yearSet")), personal.get("releaseYear"))
+                    .otherwise(movie.get("releaseYear"));
+                predicates.add(cb.equal(year, filter.year()));
             }
             if (filter.minRating() != null) {
                 predicates.add(cb.ge(root.get("rating"), filter.minRating()));
@@ -76,9 +83,12 @@ class LibraryService {
             if (filter.query() != null && !filter.query().isBlank()) {
                 String pattern = "%" + escapeLike(filter.query().strip().toLowerCase(Locale.ROOT)) + "%";
                 List<Predicate> textMatches = new ArrayList<>();
-                for (String field : List.of("title", "titleEn", "titleRu", "titleFr", "originalTitle", "director")) {
+                for (String field : List.of("title", "titleEn", "titleRu", "titleFr", "originalTitle")) {
                     textMatches.add(cb.like(cb.lower(movie.get(field)), pattern, '!'));
                 }
+                textMatches.add(cb.like(cb.lower(personal.get("title")), pattern, '!'));
+                var director = cb.coalesce(personal.<String>get("director"), movie.<String>get("director"));
+                textMatches.add(cb.like(cb.lower(director), pattern, '!'));
                 if (filter.includeActors()) {
                     var cast = query.subquery(Integer.class);
                     var member = cast.from(MovieActor.class);
@@ -149,6 +159,12 @@ class LibraryService {
     }
 
     record LibraryQuery(String query, String tab, String genre, Integer year, Integer minRating, String sort, int page,
-                        boolean includeActors, boolean tmdbOnly) {}
-    record LibraryPage(List<LibraryEntryView> items, long total, boolean hasNext) {}
+                        boolean includeActors, boolean tmdbOnly) {
+        boolean isWholeCollection() {
+            return "all".equals(tab) && (query == null || query.isBlank()) && (genre == null || genre.isBlank())
+                && year == null && minRating == null && !tmdbOnly;
+        }
+    }
+
+    record LibraryPage(List<LibraryEntryView> items, long total, boolean hasNext, long collectionTotal) {}
 }
