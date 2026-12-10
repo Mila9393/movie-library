@@ -4,14 +4,21 @@ RU: Фильмотека
 Movie Library is a personal film collection and recommendation web application built as a standalone final project for the HackYourFuture Java course.\
 RU: Movie Library — веб-приложение для личной коллекции фильмов и рекомендаций. Это отдельный выпускной проект курса Java в HackYourFuture.
 
-## Online demo
-RU: Онлайн-версия
+## Two ways to open Movie Library
+RU: Две версии — облачная и локальная
 
-Open the [Movie Library demo](https://movie-library-demo.onrender.com/). Registration is by invitation. If you have an invitation, open the email link within 24 hours to create an account, then sign in on the demo site.\
-RU: Откройте [онлайн-версию Movie Library](https://movie-library-demo.onrender.com/). Зарегистрироваться можно по приглашению. Если вы получили письмо, перейдите по ссылке в течение 24 часов, создайте аккаунт и войдите на сайте.
+> ❗ **Cloud version / Облачная версия** — [Open on Render / Открыть в облаке](https://movie-library-demo.onrender.com/)
 
-The demo runs in Docker on Render with a separate PostgreSQL database on Neon. The first visit after a period of inactivity may take a little longer while the service starts.\
-RU: Онлайн-версия работает в Docker на Render и использует отдельную PostgreSQL в Neon. Первое открытие после простоя может занять больше времени, пока сервис запускается.
+Registration is by invitation. If you have an invitation, open the email link within 24 hours to create an account, then sign in on the demo site. The first visit after a period of inactivity may take a little longer while Render starts the service.\
+RU: Регистрация по приглашениям. Если вы получили письмо, перейдите по ссылке в течение 24 часов, создайте аккаунт и войдите на сайте. Первое открытие после простоя может занять больше времени, пока Render запускает сервис.
+
+> ❗ **Local version / Локальная версия** — [Open on this computer / Открыть на этом компьютере](http://127.0.0.1:8080/)
+
+This address works on the computer running the Spring Boot application. See [Run locally](#run-locally) for setup.\
+RU: Этот адрес работает на компьютере, где запущено приложение Spring Boot. Инструкция находится в разделе [«Запуск на компьютере»](#run-locally).
+
+The local version uses its own PostgreSQL database. The cloud version runs in Docker on Render and uses a separate PostgreSQL database on Neon.\
+RU: У локальной версии своя база PostgreSQL. Облачная версия работает в Docker на Render и использует отдельную PostgreSQL в Neon.
 
 ## What you can do
 RU: Возможности приложения
