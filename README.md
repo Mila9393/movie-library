@@ -7,8 +7,8 @@ RU: Movie Library — веб-приложение для личной колле
 ## What you can do
 RU: Возможности приложения
 
-- Keep a private collection and manage it through **My account**. Change your password, confirm your email, recover access, or delete your account and its personal collection. Email features require SMTP.\
-  RU: Ведите личную коллекцию и управляйте аккаунтом в разделе **«Мой аккаунт»**. Можно сменить пароль, подтвердить почту, восстановить доступ или удалить аккаунт вместе с личной коллекцией. Для отправки писем нужен SMTP.
+- Keep a private collection and manage it through **My account**. Change your password, confirm your email, recover access, or delete your account and its personal collection. Email features use SMTP or Brevo's HTTPS API.\
+  RU: Ведите личную коллекцию и управляйте аккаунтом в разделе **«Мой аккаунт»**. Можно сменить пароль, подтвердить почту, восстановить доступ или удалить аккаунт вместе с личной коллекцией. Для отправки писем используется SMTP или HTTPS API Brevo.
 - As the verified site owner, send invitations, disable and re-enable accounts, or delete them. The server can require an invitation for registration.\
   RU: Владелец сайта с подтверждённым адресом может отправлять приглашения, отключать, включать и удалять аккаунты. На сервере можно включить регистрацию по приглашениям.
 - Add films manually or import film details, posters, and cast from The Movie Database (TMDB).\
@@ -113,13 +113,15 @@ RU: Управление аккаунтами и почта
 From **My account**, users can change their password or delete their account and personal collection. Password changes and resets invalidate existing sign-in tokens. The verified site owner can invite, disable, re-enable, or delete other accounts.\
 RU: В разделе **«Мой аккаунт»** можно сменить пароль или удалить аккаунт и личную коллекцию. Смена или сброс пароля прекращает действие старых токенов. Владелец сайта с подтверждённой почтой может приглашать, отключать, включать и удалять другие аккаунты.
 
-Select your name in the header to open **My account**. Local registration, sign-in, password changes, and account deletion work without mail settings. Enable SMTP for invitations, email confirmation, and password recovery. An invitation-only deployment can start with registration closed while mail is being configured.\
-RU: Нажмите на своё имя в шапке, чтобы открыть **«Мой аккаунт»**. Локальная регистрация, вход, смена пароля и удаление аккаунта работают без настройки почты. Для приглашений, подтверждения адреса и восстановления пароля настройте SMTP. При развёртывании в режиме приглашений сервис может запуститься с закрытой регистрацией до настройки почты.
+Select your name in the header to open **My account**. Local registration, sign-in, password changes, and account deletion work without mail settings. Configure mail delivery for invitations, email confirmation, and password recovery. An invitation-only deployment can start with registration closed while mail is being configured.\
+RU: Нажмите на своё имя в шапке, чтобы открыть **«Мой аккаунт»**. Локальная регистрация, вход, смена пароля и удаление аккаунта работают без настройки почты. Для приглашений, подтверждения адреса и восстановления пароля настройте доставку писем. При развёртывании в режиме приглашений сервис может запуститься с закрытой регистрацией до настройки почты.
 
 - `MOVIE_PUBLIC_URL` — the site's base URL for links in emails / адрес приложения для ссылок в письмах.
 - `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD`, `MOVIE_MAIL_FROM` — SMTP connection and sender settings / параметры SMTP и адрес отправителя. SMTP authentication and STARTTLS are enabled by default.
 - `MOVIE_OWNER_EMAIL` — verified email of the site owner / подтверждённый адрес владельца.
 - `MOVIE_REQUIRE_VERIFIED_EMAIL=true` — require email confirmation before sign-in / требовать подтверждение почты перед входом.
+- `MOVIE_BREVO_API_KEY` — enables Brevo HTTPS delivery with a verified `MOVIE_MAIL_FROM` / включает отправку через Brevo по HTTPS с подтверждённого адреса отправителя.
+- `MOVIE_OWNER_INVITE_ON_STARTUP=true` — sends the first invitation to `MOVIE_OWNER_EMAIL` in invitation-only mode. Turn it off after creating the owner account / отправляет первое приглашение владельцу при закрытой регистрации. Выключите настройку после создания аккаунта.
 - `MOVIE_ACCOUNT_INVITE_ONLY=true` — require an invitation for registration / разрешить регистрацию по приглашениям.
 
 Create and verify the owner account on a private instance with open registration before enabling invitations only. Existing accounts keep their email and password when Flyway applies the account migration. Users sign in again after the update.\

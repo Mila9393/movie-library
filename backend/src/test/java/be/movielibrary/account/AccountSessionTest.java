@@ -15,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
@@ -53,7 +54,7 @@ class AccountSessionTest {
     void invitationOnlyStartupWithNoMailStillRejectsPublicRegistration() {
         var closed = new AccountSettings("", true, false, URI.create("https://movies.example.test"));
         ObjectProvider<JavaMailSender> sender = mock();
-        var mail = new AccountMail(sender, Runnable::run, closed, "");
+        var mail = new AccountMail(sender, Runnable::run, closed, new BrevoAccountMail(""), "");
         var passwords = mock(PasswordEncoder.class);
         var links = mock(AccountEmailLinks.class);
         var service = new AccountService(accounts, passwords, mock(JwtEncoder.class), closed, links, mail);
@@ -63,6 +64,20 @@ class AccountSessionTest {
             () -> service.register("New user", EMAIL, "password-for-test", null));
         assertEquals(HttpStatus.FORBIDDEN, rejected.getStatusCode());
         verifyNoInteractions(accounts, links);
+    }
+
+    @Test
+    void startupCanInviteOnlyTheConfiguredOwner() {
+        var closed = new AccountSettings(EMAIL, true, false, URI.create("https://movies.example.test"));
+        var links = mock(AccountEmailLinks.class);
+        var mail = mock(AccountMail.class);
+        when(mail.available()).thenReturn(true);
+
+        new AccountOwnerBootstrap(closed, accounts, links, mail, false).run(null);
+        verifyNoInteractions(accounts, links);
+
+        new AccountOwnerBootstrap(closed, accounts, links, mail, true).run(null);
+        verify(links).issueFirstOwnerInvitation(EMAIL);
     }
 
     private Jwt token(long id, long version) {

@@ -19,23 +19,25 @@ import org.springframework.web.server.ResponseStatusException;
 class AccountMail {
     private static final Logger log = LoggerFactory.getLogger(AccountMail.class);
     private final JavaMailSender sender;
+    private final BrevoAccountMail brevo;
     private final TaskExecutor executor;
     private final AccountSettings settings;
     private final String from;
 
     AccountMail(ObjectProvider<JavaMailSender> sender, @Qualifier("accountMailExecutor") TaskExecutor executor,
-                AccountSettings settings, @Value("${movie.accounts.mail-from}") String from) {
+                AccountSettings settings, BrevoAccountMail brevo, @Value("${movie.accounts.mail-from}") String from) {
         this.sender = sender.getIfAvailable();
+        this.brevo = brevo;
         this.executor = executor;
         this.settings = settings;
         this.from = from.strip();
         if (settings.requireVerifiedEmail() && !available()) {
-            throw new IllegalStateException("Configure SPRING_MAIL_HOST and MOVIE_MAIL_FROM for email-based access.");
+            throw new IllegalStateException("Configure MOVIE_MAIL_FROM and an email transport for email-based access.");
         }
     }
 
     boolean available() {
-        return sender != null && !from.isEmpty();
+        return !from.isEmpty() && (brevo.available() || sender != null);
     }
 
     void requireAvailable() {
@@ -67,9 +69,6 @@ class AccountMail {
     }
 
     private void send(AccountEmailLinks.Issued link) {
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setFrom(from);
-        message.setTo(link.email());
         String action = switch (link.purpose()) {
             case VERIFY -> "Confirm your Movie Library email";
             case RESET -> "Reset your Movie Library password";
@@ -77,9 +76,17 @@ class AccountMail {
         };
         String url = settings.publicUrl().toASCIIString() + "#account="
             + link.purpose().name().toLowerCase(Locale.ROOT) + "&token=" + link.token();
-        message.setSubject(action);
-        message.setText(action + "\n\n" + url + "\n\nThis one-time link expires in "
-            + link.purpose().minutes + " minutes. If this email was unexpected, you can discard it.");
-        sender.send(message);
+        String text = action + "\n\n" + url + "\n\nThis one-time link expires in "
+            + link.purpose().minutes + " minutes. If this email was unexpected, you can discard it.";
+        if (brevo.available()) {
+            brevo.send(from, link.email(), action, text);
+        } else {
+            var message = new SimpleMailMessage();
+            message.setFrom(from);
+            message.setTo(link.email());
+            message.setSubject(action);
+            message.setText(text);
+            sender.send(message);
+        }
     }
 }

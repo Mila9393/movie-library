@@ -24,6 +24,14 @@ class AccountEmailLinks {
     }
 
     boolean issue(String email, Long accountId, Purpose purpose) {
+        return issue(email, accountId, purpose, false);
+    }
+
+    boolean issueFirstOwnerInvitation(String email) {
+        return issue(email, null, Purpose.INVITE, true);
+    }
+
+    private boolean issue(String email, Long accountId, Purpose purpose, boolean preserveValidLink) {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
@@ -34,9 +42,11 @@ class AccountEmailLinks {
                 account_id = excluded.account_id, token_hash = excluded.token_hash,
                 issued_at = excluded.issued_at, expires_at = excluded.expires_at
             where account_email_link.issued_at <= now() - interval '1 minute'
+              and (not :preserveValidLink or account_email_link.expires_at <= now())
             """)
             .param("email", email).param("purpose", purpose.name()).param("accountId", accountId)
             .param("hash", hash(token)).param("minutes", purpose.minutes)
+            .param("preserveValidLink", preserveValidLink)
             .update();
         if (stored == 0) return false;
         events.publishEvent(new Issued(email, purpose, token));
