@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <title>Movie Library</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
@@ -22,7 +23,7 @@
           <button type="button" data-lang="ru" lang="ru">RU</button>
         </div>
         <div id="account-nav" hidden>
-          <span id="account-name"></span>
+          <button type="button" class="quiet" id="open-account" aria-haspopup="dialog"><span id="account-name"></span></button>
           <button type="button" id="sign-out" class="quiet" data-i18n="logout">Sign out</button>
         </div>
       </div>
@@ -35,6 +36,7 @@
         <button id="register-mode" type="button" data-i18n="register">Create account</button>
       </div>
       <h1 id="auth-title">Sign in</h1>
+      <p class="status" id="registration-hint" hidden></p>
       <form id="auth-form">
         <label id="name-row" hidden><span data-i18n="name">Name</span><input name="name" autocomplete="name" maxlength="100"></label>
         <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="username" required maxlength="254"></label>
@@ -42,6 +44,10 @@
         <button id="auth-submit" class="primary" type="submit">Sign in</button>
         <p id="auth-status" class="status" role="status"></p>
       </form>
+      <div class="account-actions">
+        <button id="forgot-password" class="quiet" type="button" data-i18n="forgotPassword" hidden>Forgot your password?</button>
+        <button id="resend-verification" class="quiet" type="button" data-i18n="resendVerification" hidden>Send a verification link</button>
+      </div>
     </section>
     <section id="library" hidden>
       <div class="page-head">
@@ -65,13 +71,21 @@
         <label><span data-i18n="minRating">Minimum rating</span><select id="rating-filter"><option value="" data-i18n="any">Any</option><option value="4">2 ★</option><option value="6">3 ★</option><option value="8">4 ★</option><option value="9">4.5 ★</option><option value="10">5 ★</option></select></label>
         <label><span data-i18n="sort">Sort</span><select id="sort"><option value="recent" data-i18n="recent">Recently added</option><option value="title" data-i18n="alphabetical">Title A–Z</option></select></label>
       </div>
-      <label class="poster-size-toggle">
-        <input id="compact-posters" type="checkbox">
-        <span data-i18n="compactPosters">Compact posters</span>
-      </label>
+      <div class="library-display-options">
+        <label class="poster-size-toggle">
+          <input id="compact-posters" type="checkbox">
+          <span data-i18n="compactPosters">Compact posters</span>
+        </label>
+        <label class="poster-size-toggle" id="all-posters-option">
+          <input id="all-posters" type="checkbox">
+          <span data-i18n="allPosters">Show all posters</span>
+        </label>
+        <p class="library-count" id="library-count" role="status" hidden></p>
+      </div>
       <p class="status" id="library-status" role="status"></p>
       <div id="films" class="films"></div>
       <button id="more" class="more" hidden data-i18n="more">Show more</button>
+      <div id="library-next-page" class="library-next-page" aria-hidden="true" hidden></div>
     </section>
     <section id="discovery" hidden>
       <h1 data-i18n="discover">What to watch</h1>
@@ -151,10 +165,81 @@
     <span data-i18n="tmdbCredit">This product uses the TMDB API but is not endorsed or certified by TMDB.</span>
   </footer>
 
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+    <div class="dialog-head">
+      <h2 id="account-title" data-i18n="account">My account</h2>
+      <form method="dialog"><button class="quiet" data-i18n="close">Close</button></form>
+    </div>
+    <p id="account-email"></p>
+    <p class="status" id="account-verification"></p>
+    <div class="account-actions">
+      <button id="profile-verify" type="button" data-i18n="resendVerification" hidden>Send a verification link</button>
+      <button id="open-admin" type="button" data-i18n="accountAdmin" hidden>Manage accounts</button>
+    </div>
+    <details>
+      <summary data-i18n="changePassword">Change password</summary>
+      <form id="account-change">
+        <label><span data-i18n="currentPassword">Current password</span><input name="currentPassword" type="password" autocomplete="current-password" maxlength="254" required></label>
+        <label><span data-i18n="newPassword">New password</span><input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+        <button class="primary" type="submit" data-i18n="changePassword">Change password</button>
+      </form>
+    </details>
+    <details id="account-delete-section">
+      <summary data-i18n="deleteAccount">Delete account</summary>
+      <form id="account-delete">
+        <p data-i18n="deleteAccountWarning">This permanently removes the account and its personal collection, ratings and notes.</p>
+        <label><span data-i18n="currentPassword">Current password</span><input name="currentPassword" type="password" autocomplete="current-password" maxlength="254" required></label>
+        <button class="danger" type="submit" data-i18n="deleteAccount">Delete account</button>
+      </form>
+    </details>
+    <p class="status" id="account-status" role="status"></p>
+  </dialog>
+  <dialog id="account-email-dialog" class="account-dialog" aria-labelledby="account-email-title">
+    <div class="dialog-head">
+      <h2 id="account-email-title">Confirm email</h2>
+      <form method="dialog"><button class="quiet" data-i18n="close">Close</button></form>
+    </div>
+    <form id="account-email-request" hidden>
+      <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <button class="primary" type="submit" data-i18n="sendLink">Send link</button>
+    </form>
+    <form id="account-verify" hidden>
+      <label><span data-i18n="currentPassword">Current password</span><input name="currentPassword" type="password" autocomplete="current-password" maxlength="254" required></label>
+      <button class="primary" type="submit" data-i18n="confirmEmailAction">Confirm my email</button>
+    </form>
+    <form id="account-reset" hidden>
+      <label><span data-i18n="newPassword">New password</span><input name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required></label>
+      <button class="primary" type="submit" data-i18n="resetPassword">Save new password</button>
+    </form>
+    <p class="status" id="account-email-status" role="status"></p>
+  </dialog>
+  <dialog id="account-admin-dialog" class="account-dialog" aria-labelledby="account-admin-title">
+    <div class="dialog-head">
+      <h2 id="account-admin-title" data-i18n="accountAdmin">Manage accounts</h2>
+      <form method="dialog"><button class="quiet" data-i18n="close">Close</button></form>
+    </div>
+    <form id="admin-invite" hidden>
+      <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="off" maxlength="254" required></label>
+      <button class="primary" type="submit" data-i18n="inviteAccount">Send invitation</button>
+    </form>
+    <ul class="account-list" id="admin-list"></ul>
+    <div class="account-actions">
+      <button id="admin-prev" type="button" data-i18n="previousAccounts">Previous</button>
+      <button id="admin-next" type="button" data-i18n="nextAccounts">Next</button>
+    </div>
+    <form id="admin-delete" hidden>
+      <strong id="admin-delete-target"></strong>
+      <p data-i18n="deleteAccountWarning">This permanently removes the account and its personal collection, ratings and notes.</p>
+      <label><span data-i18n="currentPassword">Current password</span><input name="currentPassword" type="password" autocomplete="current-password" maxlength="254" required></label>
+      <button class="danger" type="submit" data-i18n="deleteAccount">Delete account</button>
+    </form>
+    <p class="status" id="admin-status" role="status"></p>
+  </dialog>
   <dialog id="film-dialog" aria-labelledby="dialog-title">
     <div class="dialog-head"><h2 id="dialog-title"></h2><button class="quiet" type="button" id="close-dialog" aria-label="Close">×</button></div>
     <form id="film-form">
       <div id="movie-details" class="movie-details" hidden></div>
+      <button id="edit-movie-details" class="edit-movie-details" type="button" data-i18n="editMovieDetails" hidden>Edit film details</button>
       <div id="manual-fields" class="form-grid">
         <label><span data-i18n="title">Title</span><input name="title" maxlength="250" required></label>
         <label><span data-i18n="year">Year</span><input name="releaseYear" type="number" min="1870" max="2200"></label>
@@ -197,6 +282,23 @@
     </form>
     <details id="cast-panel" hidden><summary data-i18n="cast">Cast</summary><div id="cast-results"></div></details>
     <p class="status" id="cast-status" role="status"></p>
+  </dialog>
+  <dialog id="movie-details-dialog" aria-labelledby="movie-details-heading">
+    <h2 id="movie-details-heading" data-i18n="editMovieDetails">Edit film details</h2>
+    <form id="movie-details-form">
+      <div class="form-grid">
+        <label><span data-i18n="title">Title</span><input name="title" maxlength="250" required></label>
+        <label><span data-i18n="year">Year</span><input name="releaseYear" type="number" min="1870" max="2200"></label>
+        <label class="wide"><span data-i18n="director">Director</span><input name="director" maxlength="250"></label>
+        <label class="wide"><span data-i18n="description">Description</span><textarea name="description" rows="5" maxlength="8000"></textarea></label>
+      </div>
+      <p class="status" id="movie-details-status" role="status"></p>
+      <div class="dialog-actions">
+        <button class="primary" type="submit" data-i18n="save">Save</button>
+        <button id="cancel-movie-details" type="button" data-i18n="cancel">Cancel</button>
+        <button id="restore-catalog-details" type="button" data-i18n="restoreCatalogDetails" hidden>Restore catalog details</button>
+      </div>
+    </form>
   </dialog>
 </body>
 </html>
