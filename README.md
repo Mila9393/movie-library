@@ -17,8 +17,15 @@ RU: Регистрация по приглашениям. Если вы полу
 This address works on the computer running the Spring Boot application. See [Run locally](#run-locally) for setup.\
 RU: Этот адрес работает на компьютере, где запущено приложение Spring Boot. Инструкция находится в разделе [«Запуск на компьютере»](#run-locally).
 
-The local version uses its own PostgreSQL database. The cloud version runs in Docker on Render and uses a separate PostgreSQL database on Neon.\
-RU: У локальной версии своя база PostgreSQL. Облачная версия работает в Docker на Render и использует отдельную PostgreSQL в Neon.
+! Version differences / Отличия версий
+
+- Local version — runs on your computer with its own PostgreSQL database. You can create an account with an email and password. With SMTP configured, it sends email confirmation and password recovery links. [Desktop snapshot](https://github.com/Mila9393/movie-library/tree/release/desktop)\
+  RU: Локальная версия работает на компьютере и использует свою PostgreSQL. Аккаунт можно создать с почтой и паролем. Когда подключён SMTP, приложение отправляет письма для подтверждения почты и восстановления пароля. [Снимок локальной версии](https://github.com/Mila9393/movie-library/tree/release/desktop)
+- Cloud version — runs in Docker on Render and uses a separate PostgreSQL database on Neon. The owner invites users, and the app sends account emails through Brevo's HTTPS API. [Cloud snapshot](https://github.com/Mila9393/movie-library/tree/release/cloud)\
+  RU: Облачная версия работает в Docker на Render и использует отдельную PostgreSQL в Neon. Владелец приглашает пользователей, а приложение отправляет письма через HTTPS API Brevo. [Снимок облачной версии](https://github.com/Mila9393/movie-library/tree/release/cloud)
+
+The local and cloud collections are saved separately. Development continues on the [main branch](https://github.com/Mila9393/movie-library/tree/main), which Render uses for future code deployments.\
+RU: Локальная и облачная коллекции хранятся отдельно. Разработка продолжается в [ветке main](https://github.com/Mila9393/movie-library/tree/main), из которой Render берёт код при следующих обновлениях.
 
 ## What you can do
 RU: Возможности приложения
