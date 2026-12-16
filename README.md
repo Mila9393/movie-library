@@ -4,12 +4,17 @@ RU: Фильмотека
 Movie Library is a personal film collection and recommendation web application built as a standalone final project for the HackYourFuture Java course.\
 RU: Movie Library — веб-приложение для личной коллекции фильмов и рекомендаций. Это отдельный выпускной проект курса Java в HackYourFuture.
 
+> 🎬 **Guest demo / Гостевой просмотр** — [View demo / Посмотреть демо](https://movie-library-demo.onrender.com/demo)
+
+Explore a sample collection of three silent films and open their cards without signing in.\
+RU: Откройте подборку из трёх немых фильмов и посмотрите карточки без входа.
+
 ## Two ways to open Movie Library
 RU: Две версии — облачная и локальная
 
 > ❗ **Cloud version / Облачная версия** — [Open on Render / Открыть в облаке](https://movie-library-demo.onrender.com/)
 
-Registration is by invitation. If you have an invitation, open the email link within 24 hours to create an account, then sign in on the demo site. The first visit after a period of inactivity may take a little longer while Render starts the service.\
+Registration is by invitation. If you have an invitation, open the email link within 24 hours to create an account, then sign in to the cloud application. The first visit after a period of inactivity may take a little longer while Render starts the service.\
 RU: Регистрация по приглашениям. Если вы получили письмо, перейдите по ссылке в течение 24 часов, создайте аккаунт и войдите на сайте. Первое открытие после простоя может занять больше времени, пока Render запускает сервис.
 
 > ❗ **Local version / Локальная версия** — [Open on this computer / Открыть на этом компьютере](http://127.0.0.1:8080/)
@@ -21,11 +26,11 @@ RU: Этот адрес работает на компьютере, где за�
 
 - Local version — runs on your computer with its own PostgreSQL database. You can create an account with an email and password. With SMTP configured, it sends email confirmation and password recovery links. [Desktop snapshot](https://github.com/Mila9393/movie-library/tree/release/desktop)\
   RU: Локальная версия работает на компьютере и использует свою PostgreSQL. Аккаунт можно создать с почтой и паролем. Когда подключён SMTP, приложение отправляет письма для подтверждения почты и восстановления пароля. [Снимок локальной версии](https://github.com/Mila9393/movie-library/tree/release/desktop)
-- Cloud version — runs in Docker on Render and uses a separate PostgreSQL database on Neon. The owner invites users, and the app sends account emails through Brevo's HTTPS API. [Cloud snapshot](https://github.com/Mila9393/movie-library/tree/release/cloud)\
-  RU: Облачная версия работает в Docker на Render и использует отдельную PostgreSQL в Neon. Владелец приглашает пользователей, а приложение отправляет письма через HTTPS API Brevo. [Снимок облачной версии](https://github.com/Mila9393/movie-library/tree/release/cloud)
+- Cloud version — runs in Docker on Render and uses a separate PostgreSQL database on Neon. The owner invites users, and the app sends account emails through Brevo's HTTPS API. [Cloud release branch](https://github.com/Mila9393/movie-library/tree/release/cloud)\
+  RU: Облачная версия работает в Docker на Render и использует отдельную PostgreSQL в Neon. Владелец приглашает пользователей, а приложение отправляет письма через HTTPS API Brevo. [Ветка облачной версии](https://github.com/Mila9393/movie-library/tree/release/cloud)
 
-The local and cloud collections are saved separately. Development continues on the [main branch](https://github.com/Mila9393/movie-library/tree/main), which Render uses for future code deployments.\
-RU: Локальная и облачная коллекции хранятся отдельно. Разработка продолжается в [ветке main](https://github.com/Mila9393/movie-library/tree/main), из которой Render берёт код при следующих обновлениях.
+The local and cloud collections are saved separately. Render deploys the [cloud release branch](https://github.com/Mila9393/movie-library/tree/release/cloud).\
+RU: Локальная и облачная коллекции хранятся отдельно. Render разворачивает код из [ветки облачной версии](https://github.com/Mila9393/movie-library/tree/release/cloud).
 
 ## What you can do
 RU: Возможности приложения
