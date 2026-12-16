@@ -4,6 +4,15 @@ RU: Фильмотека
 Movie Library is a personal film collection and recommendation web application built as a standalone final project for the HackYourFuture Java course.\
 RU: Movie Library — веб-приложение для личной коллекции фильмов и рекомендаций. Это отдельный выпускной проект курса Java в HackYourFuture.
 
+## Guest demo
+RU: Гостевая демостраница
+
+The cloud edition includes a read-only page at `/demo` with three films from the silent era. The sample cards and posters ship with the application. Visitors can open each card without signing in. The page makes no requests to the film catalog or to a user's collection.\
+RU: В облачной версии предусмотрена страница `/demo` с тремя фильмами эпохи немого кино. Карточки и постеры входят в сборку. Их можно открыть без входа. Страница не обращается к внешнему кинокаталогу и личным коллекциям.
+
+To publish the page on Render, deploy this cloud branch and set `MOVIE_DEMO_ENABLED=true`. Keep `MOVIE_ACCOUNT_INVITE_ONLY=true` for account registration. Verify `GET /demo` in a private browser window before adding the public URL to the project’s main README.\
+RU: Для публикации на Render разверните эту облачную ветку и задайте `MOVIE_DEMO_ENABLED=true`. Оставьте `MOVIE_ACCOUNT_INVITE_ONLY=true` для регистрации по приглашениям. Перед добавлением публичной ссылки в основной README откройте `/demo` в приватном окне.
+
 ## What you can do
 RU: Возможности приложения
 

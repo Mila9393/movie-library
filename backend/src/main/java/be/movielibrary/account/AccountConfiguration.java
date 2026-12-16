@@ -94,7 +94,8 @@ class AccountConfiguration {
             .authorizeHttpRequests(requests -> requests
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js",
-                    "/assets/**", "/api/health", "/auth/options").permitAll()
+                    "/assets/**", "/api/health", "/auth/options", "/demo").permitAll()
+                .requestMatchers(HttpMethod.HEAD, "/demo").permitAll()
                 .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/verification/request",
                     "/auth/verification/confirm", "/auth/password/request", "/auth/password/reset").permitAll()
                 .anyRequest().authenticated())
