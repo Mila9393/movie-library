@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1076" viewBox="0 0 1440 1076" role="img" aria-labelledby="title description">
+  <title id="title">Movie Library application architecture</title>
+  <desc id="description">The browser calls Spring MVC. Collection, discovery and account components read and write PostgreSQL. Local Windows and Render deployments use separate databases and email configurations, and both can query TMDB.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M2 1L11 6L2 11Z" fill="#326396"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: "Segoe UI", Arial, sans-serif; fill: #10233b; }
+    .heading { font-size: 38px; font-weight: 700; }
+    .section { font-size: 23px; font-weight: 700; }
+    .node-title { font-size: 23px; font-weight: 700; }
+    .body { font-size: 17px; }
+    .controller { font-size: 17px; font-weight: 600; }
+    .ru { font-size: 14px; fill: #46596f; }
+    .edge-label { font-size: 14px; font-weight: 600; fill: #31536e; }
+    .panel { fill: #fff; stroke: #b8c9da; stroke-width: 1.4; }
+    .entry { fill: #e8f2fd; stroke: #91b5d7; stroke-width: 1.5; }
+    .domain { fill: #fff; stroke: #8eafcd; stroke-width: 1.5; }
+    .storage { fill: #eaf3f2; stroke: #91b1ad; stroke-width: 1.5; }
+    .divider { stroke: #d3deea; stroke-width: 1.2; }
+    .connector { fill: none; stroke: #326396; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  </style>
+  <rect x="0" y="0" width="1440" height="1076" rx="22" fill="#f3f7fc"/>
+    <text x="56" y="57" class="heading">Movie Library application architecture</text>
+    <text x="57" y="83" class="ru">Устройство приложения Movie Library</text>
+  <g aria-label="Browser and REST API">
+    <path d="M720 202V236" class="connector" marker-end="url(#arrow)"/>
+    <text x="739" y="223" class="edge-label">Fetch · JSON · bearer token on protected API calls</text>
+    <rect x="425" y="107" width="590" height="95" rx="14" class="entry"/>
+    <text x="449" y="138" class="node-title">Browser · HTML, CSS and JavaScript</text>
+    <text x="449" y="160" class="ru">Браузерный интерфейс</text>
+    <text x="449" y="183" class="body">Collection, catalog search, recommendations and account settings</text>
+    <rect x="425" y="236" width="590" height="95" rx="14" class="entry"/>
+    <text x="449" y="267" class="node-title">Spring Boot · Spring MVC REST API</text>
+    <text x="449" y="289" class="ru">Контроллеры, валидация данных и проверка доступа</text>
+    <text x="449" y="312" class="body">JSON DTOs · Jakarta Bean Validation · Spring Security</text>
+  </g>
+  <g aria-label="Domain services and persistence">
+    <path d="M720 331V347M264 347H1176" class="connector"/>
+    <path d="M264 347V370" class="connector" marker-end="url(#arrow)"/>
+    <path d="M720 347V370" class="connector" marker-end="url(#arrow)"/>
+    <path d="M1176 347V370" class="connector" marker-end="url(#arrow)"/>
+    <rect x="56" y="370" width="416" height="205" rx="14" class="domain"/>
+    <text x="78" y="403" class="node-title">Personal collection</text>
+    <text x="78" y="426" class="ru">Коллекция, правки и актёры</text>
+    <path d="M78 440H450" class="divider"/>
+    <text x="78" y="467" class="controller">LibraryController · ActorController</text>
+    <text x="78" y="490" class="body">LibraryService · MovieDetailsService</text>
+    <text x="78" y="513" class="body">ActorPreferences</text>
+    <text x="78" y="536" class="body">LibraryEntryRepository · MovieRepository</text>
+    <text x="78" y="559" class="body">Owner-scoped entries, preferences and posters</text>
+    <rect x="512" y="370" width="416" height="205" rx="14" class="domain"/>
+    <text x="534" y="403" class="node-title">Catalog and recommendations</text>
+    <text x="534" y="426" class="ru">Импорт из TMDB и подбор фильмов</text>
+    <path d="M534 440H906" class="divider"/>
+    <text x="534" y="467" class="controller">CatalogController · DiscoveryController</text>
+    <text x="534" y="490" class="body">TmdbClient · CatalogImportService</text>
+    <text x="534" y="513" class="body">DiscoveryService · RecommendationRanker</text>
+    <text x="534" y="536" class="body">Parallel catalog reads via CompletableFuture</text>
+    <rect x="968" y="370" width="416" height="205" rx="14" class="domain"/>
+    <text x="990" y="403" class="node-title">Accounts and access</text>
+    <text x="990" y="426" class="ru">Вход, права владельца и письма</text>
+    <path d="M990 440H1362" class="divider"/>
+    <text x="990" y="467" class="controller">SessionController · AccountAdminController</text>
+    <text x="990" y="490" class="body">AccountService · AccountLifecycle</text>
+    <text x="990" y="513" class="body">AccountAdministration · AccountEmailLinks</text>
+    <text x="990" y="536" class="body">AccountConfiguration · AccountMail</text>
+    <text x="990" y="559" class="body">JWT and BCrypt · queued mail after commit</text>
+    <path d="M264 575V603H1176V575" class="connector"/>
+    <path d="M720 575V628" class="connector" marker-end="url(#arrow)"/>
+    <rect x="325" y="628" width="790" height="105" rx="14" class="storage"/>
+    <text x="349" y="659" class="node-title">Data access · PostgreSQL</text>
+    <text x="349" y="681" class="ru">Общие сведения о фильмах и личные данные аккаунтов</text>
+    <text x="349" y="704" class="body">Spring Data JPA and Hibernate · Spring JDBC · Flyway SQL migrations</text>
+  </g>
+  <g aria-label="Deployment and external services">
+    <path d="M56 754H1384" class="divider"/>
+    <text x="56" y="785" class="section">Deployment and integrations</text>
+    <text x="390" y="785" class="ru">Развёртывание и внешние сервисы</text>
+    <rect x="56" y="815" width="416" height="193" rx="14" class="panel"/>
+    <text x="78" y="848" class="node-title">Desktop · Windows</text>
+    <text x="78" y="872" class="ru">Локальный запуск и данные на компьютере</text>
+    <path d="M78 886H450" class="divider"/>
+    <text x="78" y="913" class="body">Spring Boot on localhost</text>
+    <text x="78" y="936" class="body">Local PostgreSQL</text>
+    <text x="78" y="959" class="body">Spring Boot Mail via SMTP, when configured</text>
+    <rect x="512" y="815" width="416" height="193" rx="14" class="panel"/>
+    <text x="534" y="848" class="node-title">TMDB catalog · HTTPS</text>
+    <text x="534" y="872" class="ru">Каталог для обеих версий</text>
+    <path d="M534 886H906" class="divider"/>
+    <text x="534" y="913" class="body">Spring RestClient runs on the server</text>
+    <text x="534" y="936" class="body">Search, metadata, posters and cast</text>
+    <text x="534" y="959" class="body">Similar titles and director filmographies</text>
+    <rect x="968" y="815" width="416" height="193" rx="14" class="panel"/>
+    <text x="990" y="848" class="node-title">Cloud · Render</text>
+    <text x="990" y="872" class="ru">Облачный запуск и отдельная база</text>
+    <path d="M990 886H1362" class="divider"/>
+    <text x="990" y="913" class="body">Docker runs Spring Boot on Render</text>
+    <text x="990" y="936" class="body">Neon hosts PostgreSQL</text>
+    <text x="990" y="959" class="body">Brevo HTTPS API sends account emails</text>
+    <text x="56" y="1044" class="controller">The desktop and cloud deployments use independent PostgreSQL databases.</text>
+    <text x="808" y="1044" class="ru">Локальная и облачная версии используют разные базы.</text>
+  </g>
+</svg>
