@@ -12,16 +12,32 @@ Movie Library is a personal film collection and recommendation web application. 
 
 - ❗ **Cloud version.** Open the online app. Sign-in requires an account, and new accounts are created by invitation. The first request after a period of inactivity may take longer while the service starts. [Open on Render](https://movie-library-demo.onrender.com/) · [Cloud source snapshot](https://github.com/Mila9393/movie-library/tree/release/cloud)  
   *Облачная версия. Откройте онлайн-приложение. Для входа нужен аккаунт, регистрация доступна по приглашению. После простоя запуск сервиса может занять больше времени.*
-- ❗ **Desktop version on Windows.** Open the local address after starting Spring Boot and PostgreSQL on your computer. [Open locally](http://127.0.0.1:8080/) · [Local setup](#run-locally) · [Desktop source snapshot](https://github.com/Mila9393/movie-library/tree/release/desktop)  
+- ❗ **Desktop version on Windows.** Open the local address after starting Spring Boot and PostgreSQL on your computer. [Open locally](http://127.0.0.1:8080/) · [Local setup](#run-locally) · [Original desktop snapshot](https://github.com/Mila9393/movie-library/tree/release/desktop)\
   *Локальная версия для Windows. Откройте локальный адрес после запуска Spring Boot и PostgreSQL на компьютере.*
 
 The two deployments use separate databases and accounts. Films, ratings and notes are stored in the database of the version you open.
 
 *У двух версий отдельные базы и аккаунты. Фильмы, оценки и заметки сохраняются в базе той версии, которую вы открыли.*
 
+### Stay signed in
+
+*Как сохранить вход*
+
+On your own computer, select **Remember me on this device for 30 days** before signing in. You can close the browser and reopen Movie Library in the same browser profile. The 30 days start when you sign in. Opening the app again does not restart the countdown.
+
+*На своём компьютере перед входом поставьте галочку **«Запомнить меня на этом устройстве на 30 дней»**. Можно закрыть браузер и снова открыть фильмотеку в том же профиле браузера. Срок отсчитывается с момента входа. При каждом открытии приложения отсчёт не начинается заново.*
+
+With or without the checkbox, pressing F5 restores a valid session. The app renews its 30-minute access token when needed. Without the checkbox, the session lasts until the browser discards its session cookie or 24 hours pass, whichever comes first. On a shared computer, always use **Sign out**. [Session behavior](docs/requirements.md#remember-me)
+
+*С галочкой и без неё F5 восстанавливает действующий сеанс. Приложение само обновляет 30-минутный токен доступа при необходимости. Без галочки вход сохраняется, пока браузер хранит сеансовый cookie, максимум 24 часа. На общем компьютере всегда нажимайте **«Выйти»**.*
+
 ## What you can do
 
 *Возможности приложения*
+
+Copy an alphabetical list from **My films** with one click. Choose **All** with no filters for the whole library, or choose a category and apply filters. [List format and manual copying](docs/requirements.md#copy-a-film-list)
+
+*В «Моих фильмах» можно одним нажатием скопировать список по алфавиту. Для всей библиотеки выберите «Все» и очистите фильтры. Для подборки выберите категорию и задайте фильтры.*
 
 - Build a private collection by adding films manually or importing details, posters and cast from TMDB. Organize films into Watched, Favorites and Watchlist. Add ratings, notes and personal edits to saved cards.  
   *Создавайте личную коллекцию вручную или импортируйте сведения, постеры и актёрский состав из TMDB. Отмечайте просмотренные, избранные и фильмы на будущее. Сохраняйте оценки, заметки и личные правки карточек.*
@@ -71,8 +87,8 @@ Set-Location backend
 .\mvnw.cmd spring-boot:run
 ```
 
-3. Open the [local app](http://127.0.0.1:8080/) and create an account. If port 8080 is occupied, set `PORT` before starting and use that port in the browser. The browser keeps the sign-in token in memory, so reloading the page or closing the tab requires a new sign-in.  
-   *Откройте локальное приложение и создайте аккаунт. Если порт 8080 занят, укажите другой порт в переменной `PORT` до запуска и откройте его в браузере. Токен входа хранится в памяти страницы, поэтому после её обновления или закрытия вкладки потребуется снова войти.*
+3. Open the [local app](http://127.0.0.1:8080/) and create an account. If port 8080 is occupied, set `PORT` before starting and use that port in the browser.\
+   *Откройте локальное приложение и создайте аккаунт. Если порт 8080 занят, укажите другой порт в переменной `PORT` до запуска и откройте его в браузере.*
 
 ### Catalog access and mail delivery
 
@@ -95,7 +111,7 @@ Run the Java tests from `backend` using Maven Wrapper. On Windows use `.\mvnw.cm
 *Java-тесты запускаются из папки `backend` через Maven Wrapper. В Windows выполните `.\mvnw.cmd test`, в macOS или Linux — `./mvnw test`. Тесты интерфейса запускайте через Node.js из корня проекта.*
 
 ```shell
-node --test tests/frontend/collection-sync.test.mjs tests/frontend/library-pages.test.mjs
+node --test tests/frontend/collection-sync.test.mjs tests/frontend/library-pages.test.mjs tests/frontend/session.test.mjs tests/frontend/list-copy.test.mjs
 ```
 
 ## Attribution

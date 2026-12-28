@@ -21,6 +21,19 @@ See [Application architecture](architecture.md) for the code structure, database
 - **Owner tools.** The active account with the configured, verified owner email can view accounts, send invitations, disable and re-enable other accounts, or delete them. Deletion requires the owner's password. Disabling an account stops its existing access.  
   *Инструменты владельца. Активный аккаунт с настроенной и подтверждённой почтой владельца позволяет просматривать список аккаунтов, отправлять приглашения, отключать, включать и удалять чужие аккаунты. Для удаления требуется пароль владельца. Отключение аккаунта прекращает его текущий доступ.*
 
+### Remember me
+
+*Как работает «Запомнить меня»*
+
+- **On a personal device.** Choose **Remember me on this device for 30 days** on the sign-in form. The same browser profile can restore the session after a browser or server restart. Clearing site cookies or using a different browser requires a new sign-in.\
+  *На личном устройстве. Поставьте галочку **«Запомнить меня на этом устройстве на 30 дней»** в форме входа. В том же профиле браузера сеанс можно восстановить после перезапуска браузера или сервера. После очистки cookie сайта или в другом браузере потребуется войти заново.*
+- **Without the checkbox.** The app sets a session cookie without a persistent expiration date. Browsers can restore session cookies when reopening tabs. The server enforces a 24-hour limit. With the checkbox, the limit is 30 days. Both periods start at sign-in.\
+  *Без галочки. Приложение устанавливает сеансовый cookie без даты постоянного хранения. Браузер может восстановить его вместе с вкладками. Сервер ограничивает сеанс 24 часами без галочки и 30 днями с галочкой. Оба срока отсчитываются от входа.*
+- **During use.** Suppose you sign in at 10:00 and open a film at 10:40. If the access token has expired, the app requests a new one and retries the film request once. Reloading the page also restores a valid session. Unsaved form edits can still be lost on reload.\
+  *Во время работы. Допустим, вы вошли в 10:00 и открыли фильм в 10:40. Если токен доступа истёк, приложение запрашивает новый и один раз повторяет запрос фильма. Обновление страницы тоже восстанавливает действующий сеанс. Несохранённые изменения формы при этом могут потеряться.*
+- **When the connection fails.** Use **Retry sign-in** if the app could not restore your session. After a failed sign-out, reconnect and select **Sign out** again. A successful sign-out ends access for this browser session. Other browsers keep their own sessions.\
+  *При потере связи. Если сеанс не удалось восстановить, нажмите **«Повторить вход»**. Если не удалось выйти, восстановите соединение и снова нажмите **«Выйти»**. Успешный выход завершает этот сеанс браузера. В других браузерах сеансы продолжают действовать.*
+
 ## 2. Add films and manage the collection
 
 *Добавление фильмов и ведение коллекции*
@@ -42,6 +55,25 @@ See [Application architecture](architecture.md) for the code structure, database
   *Поиск по коллекции. Поиск находит фрагменты названий сохранённых фильмов и имён режиссёров без учёта регистра. При включённой опции учитываются и имена актёров. Доступны фильтры по списку, основному жанру, году и минимальной личной оценке, а также сортировка по недавно добавленным или по названию.*
 - **Poster views.** Regular and compact layouts are independent of **Show all posters**. Compact cards reserve two lines under the title for year and genre, then one collection status. The personal rating remains visible in the full card. **Show all posters** loads more pages as the user scrolls. A manual load-more control is available when using page-by-page browsing. The interface shows the collection size and the matching count when filtering.  
   *Виды постеров. Обычный и компактный режимы работают независимо от настройки **«Показывать все постеры»**. В компактной карточке под названием зарезервированы две строки для года с жанром и одной отметки коллекции. Личная оценка видна в полной карточке. Опция **«Показывать все постеры»** подгружает страницы при прокрутке. При постраничном просмотре можно вручную загрузить ещё фильмы. Интерфейс показывает размер коллекции и число совпадений при фильтрации.*
+
+### Copy a film list
+
+*Как скопировать список фильмов*
+
+In **My films**, select **All** and clear the search and filters for the entire collection. For a shorter list, choose **Watched**, **Favorites** or **Watchlist**. You can narrow it further by director, genre, year or minimum rating. Select **Copy list** beside the poster options and paste into a document or message.
+
+*В «Моих фильмах» выберите «Все» и очистите поиск и фильтры, чтобы получить всю коллекцию. Для отдельной подборки откройте «Просмотрено», «Избранное» или «Хочу посмотреть». Можно дополнительно выбрать режиссёра, жанр, год или минимальную оценку. Нажмите «Скопировать список» рядом с настройками постеров и вставьте текст в документ или сообщение.*
+
+The list includes every match, even on pages you have not opened. It follows the titles shown in the current language, sorts them alphabetically and numbers them from 1. The year appears when known. The poster order stays as it was. Ratings, notes, account details and links are excluded.
+
+*В список попадут все найденные фильмы, даже за пределами открытой страницы. Приложение берёт названия с карточек на выбранном языке, сортирует их по алфавиту и нумерует с единицы. Если год известен, он появится в скобках. Порядок постеров не меняется. Оценки, заметки, данные аккаунта и ссылки не копируются.*
+
+> 1. Amarcord (1973)
+> 2. La dolce vita (1960)
+
+The button is disabled for an empty list. If the browser blocks clipboard access, the app selects the text in a dialog. Use **Ctrl+C** on Windows or **Copy** on mobile. If loading fails or the app detects a changed result count, refresh the selection and try again.
+
+*Для пустого списка кнопка недоступна. Если браузер запретит автоматическое копирование, приложение откроет окно с выделенным текстом. Нажмите **Ctrl+C** в Windows или «Копировать» на телефоне. При ошибке загрузки или изменении числа результатов обновите выборку и повторите попытку.*
 
 ## 4. Search the external catalog
 

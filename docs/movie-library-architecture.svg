@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1076" viewBox="0 0 1440 1076" role="img" aria-labelledby="title description">
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1321" viewBox="0 0 1440 1321" role="img" aria-labelledby="title description">
   <title id="title">Movie Library application architecture</title>
   <desc id="description">The browser calls Spring MVC. Collection, discovery and account components read and write PostgreSQL. Local Windows and Render deployments use separate databases and email configurations, and both can query TMDB.</desc>
   <defs>
@@ -22,7 +22,7 @@
     .divider { stroke: #d3deea; stroke-width: 1.2; }
     .connector { fill: none; stroke: #326396; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   </style>
-  <rect x="0" y="0" width="1440" height="1076" rx="22" fill="#f3f7fc"/>
+  <rect x="0" y="0" width="1440" height="1321" rx="22" fill="#f3f7fc"/>
     <text x="56" y="57" class="heading">Movie Library application architecture</text>
     <text x="57" y="83" class="ru">Устройство приложения Movie Library</text>
   <g aria-label="Browser and REST API">
@@ -31,7 +31,7 @@
     <rect x="425" y="107" width="590" height="95" rx="14" class="entry"/>
     <text x="449" y="138" class="node-title">Browser · HTML, CSS and JavaScript</text>
     <text x="449" y="160" class="ru">Браузерный интерфейс</text>
-    <text x="449" y="183" class="body">Collection, catalog search, recommendations and account settings</text>
+    <text x="449" y="183" class="body">Collection · list-copy.js · catalog · recommendations · session.js</text>
     <rect x="425" y="236" width="590" height="95" rx="14" class="entry"/>
     <text x="449" y="267" class="node-title">Spring Boot · Spring MVC REST API</text>
     <text x="449" y="289" class="ru">Контроллеры, валидация данных и проверка доступа</text>
@@ -67,7 +67,7 @@
     <text x="990" y="490" class="body">AccountService · AccountLifecycle</text>
     <text x="990" y="513" class="body">AccountAdministration · AccountEmailLinks</text>
     <text x="990" y="536" class="body">AccountConfiguration · AccountMail</text>
-    <text x="990" y="559" class="body">JWT and BCrypt · queued mail after commit</text>
+    <text x="990" y="559" class="body">AccessTokens · RefreshTokenService</text>
     <path d="M264 575V603H1176V575" class="connector"/>
     <path d="M720 575V628" class="connector" marker-end="url(#arrow)"/>
     <rect x="325" y="628" width="790" height="105" rx="14" class="storage"/>
@@ -75,7 +75,35 @@
     <text x="349" y="681" class="ru">Общие сведения о фильмах и личные данные аккаунтов</text>
     <text x="349" y="704" class="body">Spring Data JPA and Hibernate · Spring JDBC · Flyway SQL migrations</text>
   </g>
-  <g aria-label="Deployment and external services">
+  <g aria-label="Browser session lifecycle">
+    <path d="M56 754H1384" class="divider"/>
+    <text x="56" y="785" class="section">Browser session lifecycle</text>
+    <text x="397" y="785" class="ru">Восстановление входа после обновления страницы</text>
+    <path d="M472 890H510" class="connector" marker-end="url(#arrow)"/>
+    <path d="M928 890H966" class="connector" marker-end="url(#arrow)"/>
+    <rect x="56" y="806" width="416" height="166" rx="14" class="entry"/>
+    <text x="78" y="839" class="node-title">1   Sign in</text>
+    <text x="78" y="863" class="ru">Пароль проверяется через BCrypt</text>
+    <path d="M78 877H450" class="divider"/>
+    <text x="78" y="902" class="controller">POST /auth/login</text>
+    <text x="78" y="928" class="body">JWT in page memory · 30 minutes</text>
+    <text x="78" y="952" class="body">HttpOnly cookie · refresh token</text>
+    <rect x="512" y="806" width="416" height="166" rx="14" class="panel"/>
+    <text x="534" y="839" class="node-title">2   Renew access</text>
+    <text x="534" y="863" class="ru">После F5 или ответа 401 от защищённого API</text>
+    <path d="M534 877H906" class="divider"/>
+    <text x="534" y="902" class="controller">POST /auth/refresh</text>
+    <text x="534" y="928" class="body">session.js · one renewal per tab at a time</text>
+    <text x="534" y="952" class="body">Rotate the token · keep the deadline</text>
+    <rect x="968" y="806" width="416" height="166" rx="14" class="storage"/>
+    <text x="990" y="839" class="node-title">3   Check or revoke</text>
+    <text x="990" y="863" class="ru">При выходе удаляется сеанс этого браузера</text>
+    <path d="M990 877H1362" class="divider"/>
+    <text x="990" y="902" class="controller">PostgreSQL · browser_session</text>
+    <text x="990" y="928" class="body">24 hours or 30 days from sign-in</text>
+    <text x="990" y="952" class="body">POST /auth/logout · delete session</text>
+  </g>
+  <g aria-label="Deployment and external services" transform="translate(0 245)">
     <path d="M56 754H1384" class="divider"/>
     <text x="56" y="785" class="section">Deployment and integrations</text>
     <text x="390" y="785" class="ru">Развёртывание и внешние сервисы</text>
