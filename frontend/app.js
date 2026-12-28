@@ -3,6 +3,7 @@ import { accountWords, initAccountUi, takeAccountLink } from "./assets/account.j
 import { catalogWords, initCatalog } from "./assets/catalog.js";
 import { discoveryWords, initDiscovery } from "./assets/discovery.js";
 import { genreLabel, genreOptions, genreValue } from "./assets/genres.js";
+import { initListCopy, listWords } from "./assets/list-copy.js";
 import { initLibraryPages } from "./assets/library-pages.js";
 import { initMovieDetailsEditor } from "./assets/movie-details-editor.js";
 
@@ -89,7 +90,7 @@ const words = {
   }
 };
 
-for (const code of Object.keys(words)) Object.assign(words[code], catalogWords[code], discoveryWords[code], accountWords[code]);
+for (const code of Object.keys(words)) Object.assign(words[code], catalogWords[code], discoveryWords[code], accountWords[code], listWords[code]);
 
 const $ = id => document.getElementById(id);
 const authForm = $("auth-form");
@@ -142,8 +143,13 @@ const catalog = initCatalog({
   openFilm: (film, status) => openCatalogFilm(film, false, status),
   onSaved: updateLibraryEntry
 });
+const fetchPage = (query, signal) => api("/api/library?" + query, { signal });
+const listCopy = initListCopy({
+  button: $("copy-list"), status: $("copy-status"), dialog: $("copy-dialog"),
+  fetchPage, titleOf, language: () => language, t, onError: requestError
+});
 const libraryPages = initLibraryPages({
-  fetchPage: (query, signal) => api("/api/library?" + query, { signal }),
+  fetchPage,
   onChange: renderLibraryPage,
   onError: error => requestError(error, $("library-status"))
 });
@@ -174,6 +180,7 @@ function updateLibraryEntry(entry) {
 }
 
 function applyLanguage() {
+  listCopy.reset();
   document.documentElement.lang = language;
   document.title = t("brand");
   document.querySelectorAll("[data-i18n]").forEach(node => { node.textContent = t(node.dataset.i18n); });
@@ -386,6 +393,7 @@ function filmCard(entry) {
 }
 
 function renderLibraryPage(view, added) {
+  listCopy.update(view);
   if (added) {
     const cards = added.map(filmCard);
     if (view.page < 1) $("films").replaceChildren(...cards);
@@ -651,6 +659,7 @@ document.querySelectorAll("[data-tab]").forEach(button => button.addEventListene
 }));
 ["search", "year-filter"].forEach(id => $(id).addEventListener("input", () => {
   clearTimeout(searchTimer);
+  listCopy.update({});
   searchTimer = setTimeout(() => { if (profile) loadLibrary(); }, 230);
 }));
 ["genre-filter", "rating-filter", "sort", "actor-filter"].forEach(id => $(id).addEventListener("change", () => {

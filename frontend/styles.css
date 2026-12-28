@@ -68,6 +68,9 @@ textarea { resize: vertical; }
 .library-display-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-bottom: .85rem; }
 .poster-size-toggle { display: flex; align-items: center; gap: .45rem; }
 .poster-size-toggle input { margin: 0; }
+#copy-list { padding: .35rem .7rem; font-size: .95rem; }
+#copy-list:disabled { cursor: default; }
+#copy-dialog textarea { display: block; width: 100%; margin-top: .75rem; }
 .library-count { color: var(--muted); margin-inline-start: auto; }
 .library-next-page { height: 1px; }
 .status { color: var(--muted); margin: .25rem 0 .75rem; }
