@@ -1,3 +1,4 @@
+import { createSession } from "./assets/session.js";
 import { accountWords, initAccountUi, takeAccountLink } from "./assets/account.js";
 import { catalogWords, initCatalog } from "./assets/catalog.js";
 import { discoveryWords, initDiscovery } from "./assets/discovery.js";
@@ -7,6 +8,9 @@ import { initMovieDetailsEditor } from "./assets/movie-details-editor.js";
 
 const words = {
   en: {
+    remember:"Remember me on this device for 30 days", retrySession:"Retry sign-in",
+    restoreFailed:"Could not restore your session. Check the connection and try again.",
+    logoutFailed:"Still signed in. Check the connection and click Sign out again.",
     brand:"Movie Library", login:"Sign in", register:"Create account", logout:"Sign out", name:"Name", email:"Email",
     allGenres:"All genres",
     compactPosters:"Compact posters", allPosters:"Show all posters",
@@ -30,6 +34,9 @@ const words = {
     addTitle:"Add film", filmSaved:"Film added to My films.", shortPassword:"Use at least 12 characters and at most 72 UTF-8 bytes."
   },
   fr: {
+    remember:"Rester connecté sur cet appareil pendant 30 jours", retrySession:"Réessayer la connexion",
+    restoreFailed:"Impossible de rétablir la session. Vérifiez la connexion et réessayez.",
+    logoutFailed:"La session est toujours active. Vérifiez la connexion et cliquez à nouveau sur Se déconnecter.",
     brand:"Ma cinémathèque", login:"Se connecter", register:"Créer un compte", logout:"Se déconnecter", name:"Nom", email:"Adresse e-mail",
     allGenres:"Tous les genres",
     compactPosters:"Affiches compactes", allPosters:"Afficher toutes les affiches",
@@ -54,6 +61,9 @@ const words = {
     addTitle:"Ajouter un film", filmSaved:"Film ajouté à Mes films.", shortPassword:"Utilisez au moins 12 caractères et au maximum 72 octets en UTF-8."
   },
   ru: {
+    remember:"Запомнить меня на этом устройстве на 30 дней", retrySession:"Повторить вход",
+    restoreFailed:"Не удалось восстановить вход. Проверь соединение и попробуй ещё раз.",
+    logoutFailed:"Ты всё ещё в аккаунте. Проверь соединение и снова нажми «Выйти».",
     brand:"Фильмотека", login:"Войти", register:"Создать аккаунт", logout:"Выйти", name:"Имя", email:"Электронная почта",
     allGenres:"Все жанры",
     compactPosters:"Компактные постеры", allPosters:"Показывать все постеры",
@@ -101,7 +111,8 @@ const textFields = ["mainGenre", "liked", "disliked", "note", "posterOverride"];
 const libraryFilters = { q: "search", genre: "genre-filter", year: "year-filter", minRating: "rating-filter" };
 const savedLanguage = localStorage.getItem("movie-library-language");
 let language = Object.hasOwn(words, savedLanguage) ? savedLanguage : "en";
-let token = "";
+const session = createSession();
+const { api } = session;
 let profile = null;
 let registerMode = false;
 const accountLink = takeAccountLink();
@@ -203,25 +214,14 @@ function setAuthMode(register) {
   $("forgot-password").hidden = register || !authOptions.mailEnabled;
   $("resend-verification").hidden = register || !authOptions.mailEnabled;
   $("name-row").hidden = !register;
+  $("remember-row").hidden = register;
+  if (register) authForm.elements.remember.checked = false;
   authForm.elements.name.required = register;
   authForm.elements.password.minLength = register ? 12 : 1;
   authForm.elements.password.autocomplete = register ? "new-password" : "current-password";
   $("login-mode").setAttribute("aria-pressed", !register);
   $("register-mode").setAttribute("aria-pressed", register);
   $("auth-title").textContent = $("auth-submit").textContent = t(register ? "register" : "login");
-}
-
-async function api(path, { method = "GET", data, signal } = {}) {
-  const headers = {};
-  if (token) headers.Authorization = "Bearer " + token;
-  if (data !== undefined) headers["Content-Type"] = "application/json";
-  const response = await fetch(path, { method, headers, body: JSON.stringify(data), signal });
-  if (!response.ok) {
-    const error = new Error("Request failed");
-    error.status = response.status;
-    throw error;
-  }
-  return response.status === 204 ? null : response.json();
 }
 
 function message(error, login = false) {
@@ -240,7 +240,8 @@ function signOut(status = "") {
   movieDetailsEditor.close();
   if (filmDialog.open) filmDialog.close();
   accountUi.reset();
-  token = "";
+  session.clear();
+  $("logout-status").hidden = true;
   profile = null;
   savedMainGenres = [];
   $("genre-filter").value = "";
@@ -259,10 +260,39 @@ function requestError(error, element) {
   element.textContent = message(error);
 }
 
+async function openCollection() {
+  profile = await api("/api/user/profile");
+  authForm.reset();
+  $("account-name").textContent = profile.name;
+  $("section-nav").hidden = false;
+  $("account-nav").hidden = false;
+  $("auth").hidden = true;
+  await showLibrary();
+}
+
+async function restoreSession() {
+  $("auth").hidden = true;
+  $("retry-session").hidden = true;
+  $("auth-status").textContent = "";
+  try {
+    await session.refresh();
+    await openCollection();
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    session.clear();
+    $("auth").hidden = false;
+    if (error.status !== 401) {
+      $("auth-status").textContent = t("restoreFailed");
+      $("retry-session").hidden = false;
+    }
+  }
+}
+
 authForm.addEventListener("submit", async event => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(authForm));
   const login = { email: values.email.trim(), password: values.password };
+  $("retry-session").hidden = true;
   $("auth-status").textContent = "";
   if (registerMode && new TextEncoder().encode(login.password).length > 72) {
     $("auth-status").textContent = t("shortPassword");
@@ -282,16 +312,10 @@ authForm.addEventListener("submit", async event => {
         return;
       }
     }
-    token = (await api("/auth/login", {method:"POST", data:login})).token;
-    profile = await api("/api/user/profile");
-    authForm.reset();
-    $("account-name").textContent = profile.name;
-    $("section-nav").hidden = false;
-    $("account-nav").hidden = false;
-    $("auth").hidden = true;
-    await showLibrary();
+    await session.login({ ...login, remember: authForm.elements.remember.checked });
+    await openCollection();
   } catch (error) {
-    token = "";
+    session.clear();
     $("auth-status").textContent = error.status === 403
       ? t(registerMode ? "invitationRequired" : "verifyBeforeLogin")
       : message(error, true);
@@ -654,7 +678,19 @@ $("add-film").addEventListener("click", () => openEditor(null));
 $("edit-movie-details").addEventListener("click", () => {
   if (editing) movieDetailsEditor.open(editing);
 });
-$("sign-out").addEventListener("click", () => signOut());
+$("retry-session").addEventListener("click", restoreSession);
+$("sign-out").addEventListener("click", async () => {
+  $("sign-out").disabled = true;
+  try {
+    await session.logout();
+    signOut();
+  } catch {
+    $("logout-status").textContent = t("logoutFailed");
+    $("logout-status").hidden = false;
+  } finally {
+    $("sign-out").disabled = false;
+  }
+});
 $("login-mode").addEventListener("click", () => { $("auth-status").textContent = ""; setAuthMode(false); });
 $("register-mode").addEventListener("click", () => { $("auth-status").textContent = ""; setAuthMode(true); });
 ["close-dialog", "cancel-film"].forEach(id => $(id).addEventListener("click", () => filmDialog.close()));
@@ -673,7 +709,12 @@ updatePosterSize();
 selectTab("all");
 applyLanguage();
 if (invitation) setAuthMode(true);
-accountUi.openLink(accountLink);
+if (accountLink) {
+  $("auth").hidden = false;
+  accountUi.openLink(accountLink);
+} else {
+  void restoreSession();
+}
 if (accountLink?.action === "invite" && !invitation) $("auth-status").textContent = t("invalidAccountLink");
 
 api("/auth/options").then(options => {

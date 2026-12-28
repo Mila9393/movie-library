@@ -29,8 +29,9 @@
       </div>
     </div>
   </header>
+  <p id="logout-status" class="status" role="alert" hidden></p>
   <main>
-    <section id="auth" class="auth-panel">
+    <section id="auth" class="auth-panel" hidden>
       <div class="auth-tabs" role="group">
         <button id="login-mode" type="button" data-i18n="login">Sign in</button>
         <button id="register-mode" type="button" data-i18n="register">Create account</button>
@@ -41,9 +42,14 @@
         <label id="name-row" hidden><span data-i18n="name">Name</span><input name="name" autocomplete="name" maxlength="100"></label>
         <label><span data-i18n="email">Email</span><input name="email" type="email" autocomplete="username" required maxlength="254"></label>
         <label><span data-i18n="password">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
+        <label id="remember-row" class="remember-option">
+          <input type="checkbox" name="remember">
+          <span data-i18n="remember">Remember me on this device for 30 days</span>
+        </label>
         <button id="auth-submit" class="primary" type="submit">Sign in</button>
         <p id="auth-status" class="status" role="status"></p>
       </form>
+      <button id="retry-session" class="quiet" type="button" data-i18n="retrySession" hidden>Try again</button>
       <div class="account-actions">
         <button id="forgot-password" class="quiet" type="button" data-i18n="forgotPassword" hidden>Forgot your password?</button>
         <button id="resend-verification" class="quiet" type="button" data-i18n="resendVerification" hidden>Send a verification link</button>

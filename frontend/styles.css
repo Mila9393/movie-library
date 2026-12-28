@@ -36,6 +36,10 @@ a { color: inherit; }
 button[aria-pressed="true"] { background: #f4f7fa; border-color: #9cabb8; font-weight: 700; }
 main { max-width: 1330px; margin: auto; padding: clamp(1.25rem, 3vw, 2.4rem); }
 .auth-panel { width: min(100%, 440px); margin: clamp(2rem, 9vh, 6rem) auto; padding: clamp(1.25rem, 5vw, 2.25rem); background: white; border: 1px solid var(--line); border-radius: 1rem; }
+.remember-option { display: flex; align-items: center; gap: .5rem; cursor: pointer; }
+.remember-option input { margin: 0; }
+.remember-option span { font-size: .9rem; font-weight: 500; }
+#logout-status { text-align: center; }
 .auth-tabs { display: flex; gap: .4rem; margin-bottom: 1.2rem; }
 h1, h2, p { margin: 0; }
 h1 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }

@@ -1,14 +1,10 @@
 package be.movielibrary.account;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
-import org.springframework.security.oauth2.jwt.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -21,17 +17,15 @@ import static be.movielibrary.account.AccountSettings.normalizeEmail;
 class AccountService {
     private final AccountRepository accounts;
     private final PasswordEncoder passwords;
-    private final JwtEncoder tokens;
     private final AccountSettings settings;
     private final AccountEmailLinks links;
     private final AccountMail mail;
     private final String unusedPasswordHash;
 
-    AccountService(AccountRepository accounts, PasswordEncoder passwords, JwtEncoder tokens,
+    AccountService(AccountRepository accounts, PasswordEncoder passwords,
                    AccountSettings settings, AccountEmailLinks links, AccountMail mail) {
         this.accounts = accounts;
         this.passwords = passwords;
-        this.tokens = tokens;
         this.settings = settings;
         this.links = links;
         this.mail = mail;
@@ -57,7 +51,7 @@ class AccountService {
         return view(account);
     }
 
-    String login(String submittedEmail, String password) {
+    Account authenticate(String submittedEmail, String password) {
         if (!fitsBcrypt(password)) throw invalidCredentials();
         String email = normalizeEmail(submittedEmail);
         var account = accounts.findByEmail(email);
@@ -69,13 +63,7 @@ class AccountService {
         if (settings.requireVerifiedEmail() && !current.emailVerified()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Confirm your email before signing in.");
         }
-        Instant now = Instant.now();
-        var claims = JwtClaimsSet.builder().issuer(AccountConfiguration.ISSUER)
-            .audience(List.of(AccountConfiguration.AUDIENCE)).subject(email)
-            .claim("uid", current.id()).claim("version", current.sessionVersion())
-            .issuedAt(now).expiresAt(now.plusSeconds(1800)).build();
-        return tokens.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))
-            .getTokenValue();
+        return current;
     }
 
     AccountView profile(String email) {

@@ -6,7 +6,6 @@ import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.oauth2.jwt.Jwt;
 
@@ -27,7 +26,7 @@ class AccountSessionTest {
 
     @Test
     void checksTheCurrentAccountAndSessionVersion() {
-        when(accounts.findByEmail(EMAIL)).thenReturn(java.util.Optional.of(account));
+        when(accounts.findForSession(EMAIL, "current")).thenReturn(java.util.Optional.of(account));
         when(account.id()).thenReturn(7L);
         when(account.sessionVersion()).thenReturn(2L);
         when(account.enabled()).thenReturn(true);
@@ -57,7 +56,7 @@ class AccountSessionTest {
         var mail = new AccountMail(sender, Runnable::run, closed, new BrevoAccountMail(""), "");
         var passwords = mock(PasswordEncoder.class);
         var links = mock(AccountEmailLinks.class);
-        var service = new AccountService(accounts, passwords, mock(JwtEncoder.class), closed, links, mail);
+        var service = new AccountService(accounts, passwords, closed, links, mail);
 
         assertFalse(mail.available());
         var rejected = assertThrows(ResponseStatusException.class,
@@ -82,6 +81,6 @@ class AccountSessionTest {
 
     private Jwt token(long id, long version) {
         return Jwt.withTokenValue("session").header("alg", "HS256").subject(EMAIL)
-            .claim("uid", id).claim("version", version).build();
+            .claim("sid", "current").claim("uid", id).claim("version", version).build();
     }
 }

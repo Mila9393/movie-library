@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -65,7 +66,8 @@ class AccountConfiguration {
     static OAuth2TokenValidatorResult currentSession(Jwt token, AccountRepository accounts, AccountSettings settings) {
         if (token.getClaims().get("uid") instanceof Number id
             && token.getClaims().get("version") instanceof Number version
-            && accounts.findByEmail(token.getSubject()).filter(account ->
+            && token.getClaims().get("sid") instanceof String sid
+            && accounts.findForSession(token.getSubject(), sid).filter(account ->
                 account.id() == id.longValue() && account.sessionVersion() == version.longValue() && account.enabled()
                 && (!settings.requireVerifiedEmail() || account.emailVerified())).isPresent()) {
             return OAuth2TokenValidatorResult.success();
@@ -87,7 +89,7 @@ class AccountConfiguration {
     SecurityFilterChain webSecurity(HttpSecurity http) throws Exception {
         return http
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            // The browser authenticates through the Authorization header.
+            // API calls use bearer tokens. Cookie endpoints require a same-origin custom header below.
             .csrf(AbstractHttpConfigurer::disable)
             .requestCache(AbstractHttpConfigurer::disable)
             .logout(AbstractHttpConfigurer::disable)
@@ -95,6 +97,13 @@ class AccountConfiguration {
                 .dispatcherTypeMatchers(DispatcherType.ERROR, DispatcherType.FORWARD).permitAll()
                 .requestMatchers(HttpMethod.GET, "/", "/index.html", "/styles.css", "/app.js",
                     "/assets/**", "/api/health", "/auth/options").permitAll()
+                .requestMatchers(HttpMethod.POST, "/auth/refresh", "/auth/logout")
+                    .access((authentication, context) -> {
+                        var request = context.getRequest();
+                        var site = request.getHeader("Sec-Fetch-Site");
+                        return new AuthorizationDecision("1".equals(request.getHeader("X-Movie-Library"))
+                            && (site == null || "same-origin".equals(site)));
+                    })
                 .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login", "/auth/verification/request",
                     "/auth/verification/confirm", "/auth/password/request", "/auth/password/reset").permitAll()
                 .anyRequest().authenticated())
